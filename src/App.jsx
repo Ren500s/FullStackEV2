@@ -1,6 +1,7 @@
 ﻿import { HashRouter, Navigate, Route, Routes, Link } from "react-router";
 import ErrorBoundary from "./components/ErrorBoundary";
 import CartPage from "./features/cart/CartPage";
+import CheckoutPage, { ReceiptPage } from "./features/checkout/CheckoutPage";
 const legacyRoutes = {
   "/carrito/carrito.html": "/carrito",
   "/checkout/checkout.html": "/checkout",
@@ -38,7 +39,8 @@ export function FeatureRoutes() {
         }
       />
       <Route path="/carrito" element={<CartPage />} />
-      <Route path="/checkout" element={<Pending title="Checkout" />} />
+      <Route path="/checkout" element={<CheckoutPage />} />
+      <Route path="/checkout/orden/:id" element={<ReceiptPage />} />
       <Route path="/admin/*" element={<Pending title="Administración" />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
