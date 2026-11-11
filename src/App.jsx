@@ -2,6 +2,9 @@
 import ErrorBoundary from "./components/ErrorBoundary";
 import CartPage from "./features/cart/CartPage";
 import CheckoutPage, { ReceiptPage } from "./features/checkout/CheckoutPage";
+import AdminLayout, { RequireAdmin } from "./features/admin/AdminLayout";
+import AdminDashboard from "./features/admin/AdminDashboard";
+import ProductsPage from "./features/admin/ProductsPage";
 const legacyRoutes = {
   "/carrito/carrito.html": "/carrito",
   "/checkout/checkout.html": "/checkout",
