@@ -123,7 +123,7 @@ dialog::backdrop {
   min-height: 100vh;
   background:
     linear-gradient(#0007, #000a),
-    url("../../img/fondo-carrito.png") center/cover fixed;
+    url("/img/fondo-carrito.png") center/cover fixed;
 }
 .contenedor-carrito {
   width: 900px;
@@ -280,6 +280,7 @@ dialog::backdrop {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
+  flex-wrap: wrap;
 }
 .skip-link {
   position: absolute;

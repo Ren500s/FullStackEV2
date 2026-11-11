@@ -1,65 +1,66 @@
-﻿# Pruebas de Level Up Gamer — rama Jordan
+﻿# Jasmine y Karma — cobertura de la aplicación integrada
 
-## Ejecución comprobada (11 de noviembre de 2026)
-
-Desde `frontend`, con dependencias instaladas y Chrome disponible:
+## Ejecutar desde frontend
 
 ```powershell
+npm.cmd ci
 npm.cmd test
 npm.cmd run build
+npm.cmd run lint
 ```
 
-Resultado final: **73 pruebas Jasmine/Karma ejecutadas, 73 aprobadas, 0 fallidas**, sin casos deshabilitados ni pendientes. Chrome Headless 156 en Windows. Build Vite correcto (28 módulos). El sandbox bloqueó inicialmente el inicio de procesos (`spawn EPERM`); la ejecución con permisos de procesos terminó con código 0. La advertencia `util._extend` procede de una dependencia y no impidió la ejecución. Vitest se conserva como suite adicional y no se ejecutó en esta actualización.
+Karma usa Jasmine, esbuild y Chrome Headless. Detecta Chrome en rutas habituales de Windows o respeta `CHROME_BIN`. No desactiva sandbox del navegador. Cuando el entorno restringe procesos, se requiere permiso para ejecutar esbuild/Chrome/Vite; un fallo de lanzamiento no es una prueba aprobada.
 
-## Qué código verifica cada prueba
+## Matriz final — 11 de noviembre de 2026
 
-| Archivo | Casos | Implementación verificada |
+| Archivo | Casos ejecutados | Código verificado |
 | --- | ---: | --- |
-| `jasmine/auth.spec.js` | 28 | Servicio de autenticación React de Jordan (`frontend/src/auth.js`), conservado sin cambios |
-| `jasmine/formularios.spec.js` | 9 | Login, Registro, navegación y protección de cuenta React de Jordan, conservados sin cambios |
-| `jasmine/comercio.spec.js` | 4 | Catálogo HTML/JavaScript original: tarjetas, filtro, agregar y acumular; utiliza iframe con `legacy-fixture.js` |
-| `jasmine/alejandro.spec.js` — carrito/checkout | 16 | Componentes React y servicios reales de Alejandro |
-| `jasmine/alejandro.spec.js` — administración | 16 | Componentes React y servicios reales de Alejandro, incluidos ambos CRUD |
-| **Total** | **73** | **69 de código React y sus servicios; 4 de código original** |
+| `jasmine/auth.spec.js` | 28 | Autenticación y validación de Jordan en `src/auth.js` |
+| `jasmine/formularios.spec.js` | 9 | Login/Registro/Cuenta y navegación React de producción |
+| `jasmine/comercio.spec.js` | 4 | Catálogo HTML/JavaScript original mediante iframe |
+| `jasmine/alejandro.spec.js` | 32 | Componentes y servicios de Alejandro integrados en `src/`; 16 carrito/checkout y 16 administración |
+| `jasmine/integracion.spec.js` | 11 | Flujos entre Jordan/Alejandro, sesiones, regiones, inicialización y enlaces históricos |
+| `jasmine/responsivo.spec.js` | 12 | CSS de producción y Bootstrap, seis rutas a dos anchos reales del iframe |
+| **Total** | **96** | **96 aprobadas, 0 fallidas, 0 deshabilitadas/pendientes** |
 
-Los anteriores 21 casos de carrito/checkout/CRUD HTML fueron sustituidos por 32 casos contra React y sus servicios; el CRUD de usuarios ahora está en `alejandro.spec.js`. No se eliminaron pruebas de Login/Registro. Las pruebas de servicios no se presentan como pruebas de interfaz: se complementan con React Testing Library en Chrome real para botones, formularios, tablas, diálogos y rutas.
+**92 casos verifican React, sus servicios o su diseño; 4 verifican código original.** No es un porcentaje de cobertura de líneas: no se instrumentó cobertura de código. Se conservaron las 73 pruebas existentes; no se eliminaron casos para obtener el resultado.
 
-## Comparación de ramas y procedencia
+## Producción como única fuente
 
-Se actualizó `origin` mediante `git fetch origin`. Jordan parte de `c46ad31`; `origin/Alejandro` quedó en **239980dea5b3b68d9db20cb7415c23b92c7174b8**. Sus siete commits incluyen migración de carrito, checkout, CRUD de productos/usuarios, validaciones y correcciones de integración. La rama local `Alejandro` estaba desactualizada (commit inicial), por eso se comparó la referencia remota solicitada.
+`alejandro.spec.js` importa `../../src/App` y los servicios de `../../src/services/`. Monta `AppRoutes` dentro de `MemoryRouter`, igual que las pruebas de formularios. Se trasladaron los módulos desde `tests/fixtures/alejandro/src/` a `src/`, y se retiraron los puntos de entrada duplicados de esa copia. No quedan imports a fixtures de Alejandro. El Router de producción es único (`BrowserRouter`); las pruebas usan su propio Router en memoria para aislar la URL.
 
-Alejandro implementó la aplicación en `src/` de la raíz; Jordan tiene autenticación en `frontend/src/`. Para probar el código real sin hacer merge ni alterar la aplicación de Jordan, `fixtures/alejandro/src/` conserva los **30 archivos exactos** del árbol `src/` de ese commit. Se verificaron sus hashes Git contra los blobs originales. No se copiaron implementaciones de lógica a las pruebas ni se modificaron esos archivos funcionales. No se importó `main.jsx` (arranque, Bootstrap e inicialización de datos demo): las pruebas montan `FeatureRoutes` bajo `MemoryRouter` con datos aislados en localStorage.
+Los cambios de integración respecto a `origin/Alejandro@239980d` son navegación interna, región compartida, saneamiento de contraseña al actualizar sesión, enlace de error a login y carga del fondo desde `public/img`. La lógica de carrito, órdenes y CRUD se conserva.
 
-Esta copia es una referencia fijada a un commit, no una sincronización automática con futuros cambios de Alejandro. Para actualizarla, exportar nuevamente `src/` desde el commit deseado, verificar hashes y volver a ejecutar la suite. Después de integrar las aplicaciones, reemplazar los imports de la copia por los de producción y conservar los escenarios.
+`legacy-fixture.js` sigue siendo necesario únicamente para los cuatro casos del catálogo original. No se implementó ni se probaron funcionalidades React de Milton ausentes.
 
-### Componentes, servicios y rutas identificados
+## Casos de integración añadidos
 
-- `App.jsx`: `FeatureRoutes`; `/carrito`, `/checkout`, `/checkout/orden/:id`, `/admin`, `/admin/productos`, `/admin/usuarios`, compatibilidad con rutas HTML y página no encontrada.
-- Carrito: `CartPage`, `ProductPicker`, `QuantityControl`.
-- Checkout: `CheckoutPage`, `BuyerForm` interno, `ReceiptPage`.
-- Administración: `RequireAdmin`, `AdminLayout`, `AdminDashboard`, `CrudPage`, `ProductsPage`, `UsersPage`, `ProductForm`, `UserForm`.
-- Compartidos: `ConfirmDialog`, `DataTable`, `ErrorBoundary`, `FormField`, `Notice`, `OrderSummary`.
-- Servicios: `cart` (normalización, lectura, agregar, cantidad, eliminar, vaciar), `checkout.placeOrder`, `admin.saveRecord/deleteRecord`, `storage` (lectura, validación JSON, escrituras con reversión, eventos y `requireAdmin`), `money`, `validation`, `useStored`, `initialize`; datos iniciales en `data/`.
+1. Registro real, login, agregar producto en carrito, checkout y comprobante conservado al volver a montar.
+2. Login de administrador demo, acceso al CRUD y logout sin abandonar SPA.
+3. Revocación inmediata de panel mediante cierre de sesión compartido.
+4. Cuenta reacciona al evento de sesión de otra pestaña (evento simulado, no dos navegadores).
+5. Edición de administrador activo conserva contraseña en cuenta y la excluye de sesión.
+6. Registro con región acentuada se puede editar desde CRUD.
+7. Región histórica sin tilde se normaliza conservando comuna.
+8. Inicialización repetida conserva cuentas existentes y productos vacíos.
+9–11. Enlaces históricos de carrito, checkout y usuarios llegan a las rutas correspondientes.
 
-## Cobertura nueva
+Los doce casos de diseño prueban `/login`, `/registro`, `/carrito`, `/checkout`, `/admin/productos` y `/admin/usuarios` a 390 y 1366px. Cargan Bootstrap y los CSS reales por links servidos por Karma; comprueban ancho de viewport, ausencia de desbordamiento de documento, tamaño de controles y cambios de columnas/menú. No certifican estética, contraste completo ni todos los dispositivos.
 
-- Agregar desde selector React y acumular sin duplicar filas; aumentar/disminuir; eliminar explícitamente o al llegar a cero; persistencia y nuevo montaje; total con varios productos.
-- Cantidades negativas/fraccionarias/no numéricas en servicios y edición fraccionaria en interfaz.
-- Checkout con sesión y carrito obligatorio; validación de comprador; doble clic produce una sola orden; comprobante, total, cliente, estado y limpieza persistida.
-- IDs posteriores al máximo existente; rechazo de carrito o sesión cambiados y carrito vacío en servicio; comprobante ajeno no disponible.
-- Productos y usuarios: listado React; creación/edición mediante formulario y servicios; eliminación y cancelación mediante diálogo; rechazo de edición desactualizada; protección de rutas y escrituras para clientes; panel sin sesión.
-- Validación de producto vacío, precio negativo, stock fraccionario, RUN inválido y usuario duplicado.
+## Resultados y evidencia
 
-## Pendientes y límites
+- [Salida Karma](evidence/karma.txt): `Executed 96 of 96 SUCCESS`, `EXIT_CODE=0`.
+- [Salida build](evidence/build.txt): 59 módulos, `EXIT_CODE=0`.
+- [Salida lint](evidence/lint.txt): sin diagnósticos, `EXIT_CODE=0`.
+- [Preview HTTP](evidence/rutas-preview.txt): nueve rutas responden 200 al abrir directamente el build. La validación funcional procede de las pruebas, no de esos códigos HTTP.
+- Instalación: `npm.cmd ci` terminó con código 0, 284 paquetes instalados y auditoría de 285 paquetes sin vulnerabilidades reportadas. No se capturó su salida en archivo; el resultado se observó en la herramienta de ejecución.
 
-- Integrar las aplicaciones React en producción. No se hizo merge, push ni reset. Los cambios se separaron en commits locales con autorización del usuario. La propuesta es incorporar selectivamente `src/` de Alejandro a un módulo de producción, conciliar dependencias y Router con Login/Registro y actualizar imports de pruebas, mediante cambios revisables en Jordan. No sobrescribir `frontend/src/App.jsx` ni los archivos de autenticación.
-- El build ejecutado compila la aplicación actual de Jordan. Karma/esbuild sí compila y ejecuta las rutas y servicios de Alejandro importados por las pruebas; el build no certifica una integración de producción todavía inexistente.
-- Catálogo sigue siendo HTML/JavaScript original: no hay catálogo React equivalente en el commit revisado.
-- Cobertura adicional pendiente: fallos de cuota y reversión de storage, JSON corrupto, carreras entre pestañas reales, búsqueda de tablas, inicialización demo, cambios de la propia cuenta administrativa, accesibilidad completa y revisión visual. La prueba de doble clic valida un formulario; no simula concurrencia entre navegadores.
-- No existe backend ni cobro bancario real en este flujo. Se comprueba la generación local de órdenes.
+Los logs pueden contener códigos ANSI y rutas temporales del entorno. PowerShell presenta el aviso de dependencia `util._extend` como `NativeCommandError` al redirigir stderr; Karma ejecutó los 96 casos y el proceso terminó con código 0. No se ocultó el aviso.
 
-## Organización de commits locales
+Vitest se conserva como suite adicional (`npm.cmd run test:vitest`), sin ejecución en esta actualización y sin sumarlo al total Jasmine/Karma.
 
-1. `test: incorporar referencia verificable de React de Alejandro (239980d)` — `fixtures/alejandro/`.
-2. `test: sustituir carrito checkout y CRUD legado por pruebas React` — `alejandro.spec.js`, reducción de `comercio.spec.js` y eliminación de `usuarios.spec.js` legado.
-3. `docs: actualizar matriz Jasmine Karma y limites de integracion` — este README.
+## Límites
+
+No se han probado exhaustivamente cuotas de storage, reversión ante fallos, corrupción de cada clave, carreras entre pestañas reales ni todas las combinaciones de campos CRUD. No hay backend, pago real, ni autorización del servidor. El catálogo público React e Inicio/Home quedan pendientes de Milton. Falta contrastar con la pauta oficial y completar revisión visual y accesibilidad manual.
+
+Detalle de trazabilidad en [COBERTURA_TESTING.md](../docs/COBERTURA_TESTING.md).

@@ -2,7 +2,6 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { iniciarSesion, validarAcceso } from './auth';
 import Campo from './Campo';
-import './login.css';
 export default function Login() {
   const [datos, setDatos] = useState({ correo: '', password: '' });
   const [errores, setErrores] = useState({});

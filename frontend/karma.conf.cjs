@@ -13,6 +13,8 @@ module.exports = function (config) {
     frameworks: ['jasmine'],
     files: [
       { pattern: 'frontend/tests/jasmine/**/*.spec.js', watched: true },
+      { pattern: 'frontend/src/**/*.css', included: false, watched: true },
+      { pattern: 'frontend/node_modules/bootstrap/dist/css/bootstrap.min.css', included: false, watched: false },
       { pattern: 'productos/*.{html,js}', included: false, watched: true },
       { pattern: 'carrito/*.{html,js}', included: false, watched: true },
       { pattern: 'admin/*.{html,js}', included: false, watched: true },

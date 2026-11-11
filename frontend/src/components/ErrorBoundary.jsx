@@ -16,7 +16,7 @@ export default class ErrorBoundary extends Component {
           >
             Reintentar
           </button>{" "}
-          <a href="/index.html">Volver a la tienda</a>
+          <a href="/login">Volver al login</a>
         </section>
       </main>
     ) : (

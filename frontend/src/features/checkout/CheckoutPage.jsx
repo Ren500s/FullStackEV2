@@ -1,5 +1,5 @@
 ﻿import { useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import FormField from "../../components/FormField";
 import Notice from "../../components/Notice";
 import OrderSummary from "../../components/OrderSummary";
@@ -103,9 +103,9 @@ export default function CheckoutPage() {
           <section className="gamer-panel">
             <h2>Inicia sesión</h2>
             <p>Debes iniciar sesión para finalizar la compra.</p>
-            <a className="btn btn-gamer" href="/login/login.html">
+            <Link className="btn btn-gamer" to="/login">
               Iniciar sesión
-            </a>
+            </Link>
           </section>
         ) : !items.length ? (
           <section className="gamer-panel">
@@ -169,15 +169,15 @@ export function ReceiptPage() {
               Inicia sesión con el correo de esta compra para consultar una
               orden existente.
             </p>
-            <a href="/login/login.html">Iniciar sesión</a>
+            <Link to="/login">Iniciar sesión</Link>
           </section>
         )}
         <Link className="volver" to="/carrito">
           Volver al carrito
         </Link>
-        <a className="volver" href="/productos/productos.html">
-          Seguir comprando
-        </a>
+        <Link className="volver" to="/cuenta">
+          Mi cuenta
+        </Link>
       </main>
     </div>
   );

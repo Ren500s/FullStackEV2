@@ -11,8 +11,7 @@ export default function ProductPicker({ onAdd }) {
     <details className="gamer-panel mt-4">
       <summary className="h5 mb-0">Agregar productos</summary>
       <p className="muted mt-3">
-        Selecciona productos del registro administrativo o continúa en el
-        catálogo original.
+        Selecciona productos del registro administrativo.
       </p>
       <form
         onSubmit={(event) => {

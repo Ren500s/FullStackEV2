@@ -1,4 +1,4 @@
-﻿import { Link, NavLink, Outlet } from "react-router";
+﻿import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { KEYS, write } from "../../services/storage";
 import { useStored } from "../../services/useStored";
 import { useState } from "react";
@@ -12,15 +12,16 @@ export function RequireAdmin() {
       <section className="gamer-panel">
         <h1>Acceso restringido</h1>
         <p>Debes iniciar sesión como Administrador.</p>
-        <a className="btn btn-gamer me-3" href="/login/login.html">
+        <Link className="btn btn-gamer me-3" to="/login">
           Iniciar sesión
-        </a>
+        </Link>
         <Link to="/carrito">Volver al carrito</Link>
       </section>
     </main>
   );
 }
 export default function AdminLayout() {
+  const navigate = useNavigate();
   const { value: user } = useStored(KEYS.user);
   const [error, setError] = useState("");
   return (
@@ -45,13 +46,13 @@ export default function AdminLayout() {
           <NavLink to="/admin/productos">Productos</NavLink>
           <NavLink to="/admin/usuarios">Usuarios</NavLink>
           <Link to="/carrito">Carrito</Link>
-          <a href="/index.html">Volver a la tienda</a>
+          <Link to="/cuenta">Mi cuenta</Link>
           <button
             className="btn btn-outline-gamer text-start"
             onClick={() => {
               try {
                 write(KEYS.user, undefined);
-                window.location.assign("/login/login.html");
+                navigate('/login', { replace: true });
               } catch (error) {
                 setError(error.message);
               }

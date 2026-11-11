@@ -1,5 +1,5 @@
 ﻿import { useState } from "react";
-import { Link } from "react-router";
+import { Link } from "react-router-dom";
 import { KEYS } from "../../services/storage";
 import { useStored } from "../../services/useStored";
 import {
@@ -102,9 +102,10 @@ export default function CartPage() {
             )
           }
         />
-        <a className="volver" href="/productos/productos.html">
-          ← Seguir comprando
-        </a>
+        <Link className="volver" to="/cuenta">
+          Mi cuenta
+        </Link>
+        <p className="text-center muted mt-3">Catálogo público React pendiente de integración por Milton.</p>
         <Link className="volver" to="/admin">
           Administración
         </Link>

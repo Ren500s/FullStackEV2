@@ -1,4 +1,4 @@
-﻿import { Link } from "react-router";
+﻿import { Link } from "react-router-dom";
 import { KEYS } from "../../services/storage";
 import { useStored } from "../../services/useStored";
 export default function AdminDashboard() {

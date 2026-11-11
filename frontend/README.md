@@ -1,49 +1,78 @@
-﻿# Level Up Gamer — Login y Registro React
+﻿# Level Up Gamer — integración React de Jordan y Alejandro
 
-Parte de Jordan, desarrollada sobre los avances existentes. El frontend está en `frontend/`; las páginas HTML originales se conservan en la raíz del repositorio.
+Una aplicación en `frontend/`, con un único `BrowserRouter`. Se conservan Login/Registro de Jordan y se incorporan carrito, checkout y administración de Alejandro (`origin/Alejandro`, commit de referencia `239980dea5b3b68d9db20cb7415c23b92c7174b8`). No se modificaron las ramas Alejandro/Milton ni los archivos de la tienda HTML en la raíz.
 
-## Ejecutar
+## Ejecución
 
-Requiere una versión de Node compatible con Vite 8 (Node 22.12 o superior). Desde la raíz se pueden usar `npm run dev`, `npm test`, `npm run build` y `npm run lint`; los scripts delegan al frontend. En Windows, `npm.cmd` evita la restricción de ejecución de `npm.ps1`.
+Requiere Node compatible con Vite 8 (22.12 o superior) y Chrome para Karma. Desde `frontend`:
 
-Para instalar desde un clon nuevo: `npm --prefix frontend ci`. Para presentar: `npm run dev`, o `npm run build` y `npm run preview` para revisar la compilación. Abrir la URL indicada por Vite.
+```powershell
+npm.cmd ci
+npm.cmd run dev
+npm.cmd test
+npm.cmd run build
+npm.cmd run lint
+npm.cmd run preview
+```
 
-## Rutas
+Los scripts de la raíz siguen delegando a `frontend`. Vite sirve las rutas directamente; un alojamiento de producción debe reenviar las rutas SPA a `index.html`. El almacenamiento pertenece al origen del navegador: usar otro puerto o dominio no migra automáticamente los datos.
 
-- `/login`: validación, autenticación y enlace al registro.
-- `/registro`: creación de cuenta y regreso al login con confirmación.
-- `/cuenta`: bienvenida, rol, correo y cierre de sesión. Sin sesión redirige al login.
-- `/`: redirige al login. Las rutas desconocidas muestran un enlace para regresar.
+## Rutas y responsabilidades
 
-Las rutas funcionan al abrirlas directamente en Vite y Vite Preview. Un alojamiento estático deberá redirigir las rutas de la SPA a `index.html`.
+| Ruta | Implementación |
+| --- | --- |
+| `/` | Conserva redirección al login; Inicio/Home React pendiente de Milton |
+| `/login`, `/registro` | Jordan: validaciones y autenticación local |
+| `/cuenta` | Sesión, navegación al carrito y panel según rol, cierre de sesión |
+| `/carrito` | Alejandro: selector administrativo, cantidades, eliminación, resumen |
+| `/checkout` | Comprador de sesión activa y confirmación de orden local |
+| `/checkout/orden/:id` | Comprobante visible para el correo de la sesión |
+| `/admin` | Panel restringido al rol `Administrador` |
+| `/admin/productos`, `/admin/usuarios` | CRUD validados, búsqueda y confirmación de eliminación |
 
-## Reglas originales conservadas
+Los enlaces antiguos de login, registro, carrito, checkout y administración terminados en `.html` redirigen a sus rutas React. El catálogo público React no está implementado: se identifica como pendiente de Milton. El selector dentro del carrito usa productos administrativos existentes y no sustituye ese catálogo. Las páginas HTML originales permanecen intactas.
 
-- RUT chileno de 7 a 9 caracteres, sin puntos ni guion, con dígito verificador módulo 11 (K mayúscula o minúscula), único.
-- Nombre obligatorio hasta 50 caracteres; apellidos hasta 100.
-- Correo obligatorio hasta 100 caracteres: @duoc.cl, @profesor.duoc.cl o @gmail.com. Se normalizan espacios exteriores y mayúsculas; debe ser único.
-- Contraseña de 4 a 10 caracteres y confirmación idéntica.
-- Fecha válida y al menos 18 años cumplidos.
-- Región, comuna dependiente y dirección obligatorias; dirección hasta 300 caracteres.
-- Se conservan las tres regiones y todas las comunas de la versión HTML original.
+## Arquitectura y estilos
 
-Los formularios tienen etiquetas, autocompletado, mensajes asociados a cada campo, foco en el primer error y control para mostrar u ocultar contraseñas. El diseño conserva fondo Cthulhu, ilustraciones originales y acentos verdes/azules. Registro usa una columna en pantallas pequeñas.
+- `src/App.jsx`: rutas únicas y Cuenta. `main.jsx` monta la aplicación una vez; `Startup.jsx` inicializa datos y permite mostrar errores de arranque.
+- `src/features/{cart,checkout,admin}`: módulos de Alejandro movidos desde la antigua copia de referencia a producción. No queda copia en `tests/fixtures/alejandro`.
+- `src/components`: componentes compartidos de Alejandro; `Campo.jsx` conserva las etiquetas, visibilidad de contraseña y validaciones de Jordan.
+- `src/services/storage.js`: lectura/escritura compartida, revisión de listas, escritura de varias claves con reversión y eventos. `auth.js` lo utiliza manteniendo sus mensajes de error.
+- `src/services/regions.js`: regiones/comunas compartidas y compatibilidad con `Valparaiso`/`Biobio` históricos. Registro conserva sus reglas de mayoría de edad y campos obligatorios; CRUD mantiene su validación propia.
+- Bootstrap **5.3.8**, instalado una sola vez en `frontend/package.json`. Se carga antes de `styles/theme.css`, `login.css` y `registro.css`. No requiere JavaScript de Bootstrap: las interacciones usan React y el diálogo nativo.
+- Estilos de formularios acotados a `.auth-card`; fondo gamer y mensajes accesibles conservados. Registro pasa a una columna a 600px; administración apila menú/contenido a 750px y las tablas tienen scroll interno.
 
-## Persistencia y alcance
+## Sesiones y persistencia
 
-Se mantiene `usuariosAdmin` y el esquema original (`run`, `rol: Cliente`, etc.) para las cuentas; `usuarioActivo` guarda la sesión sin contraseña. Las cuentas y la sesión persisten al recargar en el mismo origen del navegador. Los errores de JSON o almacenamiento bloqueado se muestran sin sobrescribir las cuentas existentes.
+Claves conservadas: `usuariosAdmin`, `usuarioActivo`, `productosAdmin`, `carrito`, `ordenes`. Registro crea `Cliente`, login guarda sesión sin contraseña, y cierre/edición/eliminación de sesión notifica a los componentes sin recargar la aplicación. La edición de la cuenta activa actualiza la sesión sin copiarle la contraseña.
 
-Esta entrega es una demostración académica sin backend, tal como establece el README general. Las cuentas guardan contraseñas en texto plano para mantener compatibilidad con el administrador HTML existente: usar exclusivamente datos y contraseñas ficticios. La sesión local y la protección de `/cuenta` no sustituyen autenticación ni autorización del servidor. Los módulos HTML de Administrador/Vendedor no se migraron: el login React muestra el rol en `/cuenta` y no redirige a páginas inexistentes en el servidor Vite.
+`initializeData()` crea usuarios/productos demo solamente si falta su clave; conserva listas existentes, incluso vacías. En un origen nuevo puede ingresarse con `admin@gmail.com` / `admin123` o `cliente@gmail.com` / `cliente1`. Si ya existen cuentas, no se insertan ni sobrescriben para forzar acceso administrativo. Usar cuentas ficticias: se mantiene el contrato académico de contraseñas locales en texto plano, sin backend. La protección por rol del frontend no representa autorización de servidor.
 
-## Verificación
+Checkout verifica sesión, comprador, carrito vigente, IDs de órdenes y evita confirmación doble. Genera una orden `Pendiente` y limpia el carrito mediante escritura conjunta. No procesa pagos ni modifica stock al comprar, conforme al código de referencia.
 
-`npm test` ejecuta la suite principal de Jasmine y Karma en Chrome Headless: 62 casos de Login, Registro, productos, carrito, checkout y CRUD. La suite anterior de Vitest (51 casos) se conserva con `npm run test:vitest`. Consulta la [matriz de pruebas y requisitos](tests/README.md).
+## Verificación de la integración — 11 de noviembre de 2026
 
-El entorno de pruebas usa una instancia aislada del almacenamiento de JSDOM para evitar conflictos con el `localStorage` experimental de Node. Si Windows bloquea procesos de Vitest con EPERM, debe ejecutarse con el permiso correspondiente; no debe considerarse aprobado un test que no se ejecutó.
+| Verificación | Resultado real |
+| --- | --- |
+| `npm.cmd ci` | Código 0; 284 paquetes instalados; auditoría sin vulnerabilidades reportadas |
+| `npm.cmd test` | **96 ejecutadas, 96 aprobadas, 0 fallidas**, Chrome Headless 156 |
+| `npm.cmd run build` | Código 0; 59 módulos, aplicación integrada con Bootstrap |
+| `npm.cmd run lint` | Código 0; sin advertencias ni errores |
+| Preview | HTTP 200 al abrir directamente las nueve rutas principales; no equivale por sí solo a prueba funcional |
+| Responsividad | 12 casos con CSS real, seis pantallas a 390/1366px: sin desbordamiento horizontal y controles con ancho visible |
 
-### Resultado de esta entrega
+Se conservan las 73 pruebas previas y se agregan 23. Las de Alejandro ahora importan producción y montan `AppRoutes`. Hay cuatro casos del catálogo original; no se crearon pruebas para un catálogo React inexistente. Vitest permanece disponible como suite adicional, sin ejecución en esta tarea. Las mediciones de diseño no sustituyen revisión visual manual, lector de pantalla ni dispositivos físicos.
 
-- 62 pruebas Jasmine/Karma aprobadas y 51 pruebas adicionales Vitest aprobadas.
-- Compilación de producción y análisis Oxlint correctos.
-- Respuesta HTTP 200 de `/login`, `/registro` y de las imágenes originales en el servidor Vite.
-- La inspección visual en Chrome quedó pendiente: el proveedor de navegador no estaba disponible y la autorización de acceso a la ventana expiró. Las pruebas de componentes verifican contenido y comportamiento, pero no sustituyen una captura visual en escritorio y móvil.
+Véanse [matriz y ejecución](tests/README.md), [cobertura y evidencias](docs/COBERTURA_TESTING.md) y [propuesta de ERS](docs/PROPUESTA_ERS_FINAL.md).
+
+## Cambios pendientes de revisión
+
+No se hicieron commits, merge, reset ni push en esta integración. Propuesta para Jordan:
+
+1. `feat: integrar rutas carrito checkout y administracion en frontend` — mover módulos a producción, Router y enlaces internos.
+2. `fix: compartir sesiones y normalizar regiones entre registro y administracion` — almacenamiento, región y sesión sin contraseña.
+3. `style: incorporar Bootstrap y aislar formularios de autenticacion` — dependencia/lockfile y estilos.
+4. `test: validar produccion integrada y diseno responsivo con Karma` — imports, flujos, CSS servido y casos responsivos.
+5. `docs: documentar integracion cobertura evidencias y propuesta ERS`.
+
+Para cumplir la pauta queda contrastar estos resultados con la rúbrica/ERS oficial, no encontrados en el repositorio, integrar los módulos pendientes de Milton cuando estén disponibles y completar la revisión visual y documentación de entrega exigida por el curso. No se declara terminada esa parte.

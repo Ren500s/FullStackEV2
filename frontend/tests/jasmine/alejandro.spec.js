@@ -1,17 +1,17 @@
 ﻿import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { FeatureRoutes } from '../fixtures/alejandro/src/App';
-import { addToCart, getCart, updateQuantity } from '../fixtures/alejandro/src/services/cart';
-import { cartTotal } from '../fixtures/alejandro/src/services/money';
-import { placeOrder } from '../fixtures/alejandro/src/services/checkout';
-import { saveRecord, deleteRecord } from '../fixtures/alejandro/src/services/admin';
+import { AppRoutes } from '../../src/App';
+import { addToCart, getCart, updateQuantity } from '../../src/services/cart';
+import { cartTotal } from '../../src/services/money';
+import { placeOrder } from '../../src/services/checkout';
+import { saveRecord, deleteRecord } from '../../src/services/admin';
 const product={nombre:'Control',descripcion:'Control gamer',precio:10000,stock:4,stockCritico:1,categoria:'Accesorios',imagen:''};
 const buyer={nombre:'Cliente',apellidos:'Demo',correo:'cliente@gmail.com',direccion:'Calle 123'};
 const user={...buyer,run:'123456785',password:'abcd',rol:'Cliente',region:'Metropolitana',comuna:'Santiago',fechaNacimiento:'2000-01-01'};
 const put=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
 const read=key=>JSON.parse(localStorage.getItem(key));
 const revision=key=>localStorage.getItem(key);
-const open=route=>render(<MemoryRouter initialEntries={[route]}><FeatureRoutes /></MemoryRouter>);
+const open=route=>render(<MemoryRouter initialEntries={[route]}><AppRoutes /></MemoryRouter>);
 const click=name=>fireEvent.click(screen.getByRole('button',{name}));
 const change=(label,value)=>fireEvent.change(screen.getByLabelText(label),{target:{value}});
 describe('Alejandro React — carrito y checkout reales',()=>{

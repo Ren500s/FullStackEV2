@@ -1,4 +1,5 @@
-﻿export const categories = [
+import { regions, normalizeRegion } from './regions';
+export const categories = [
   "Juegos",
   "Consolas",
   "Accesorios",
@@ -8,17 +9,7 @@
   "Mousepad",
 ];
 export const roles = ["Administrador", "Vendedor", "Cliente"];
-export const regions = {
-  Metropolitana: [
-    "Santiago",
-    "Puente Alto",
-    "Maipú",
-    "La Florida",
-    "Las Condes",
-  ],
-  Valparaiso: ["Valparaíso", "Viña del Mar", "Quilpué", "Villa Alemana"],
-  Biobio: ["Concepción", "Talcahuano", "Los Ángeles", "Coronel"],
-};
+export { regions } from './regions';
 export function normalizeFields(values) {
   return Object.fromEntries(
     Object.entries(values).map(([key, value]) => [
@@ -111,9 +102,9 @@ export function validateUser(user, users, editingIndex = null) {
           ? "Este RUN ya está registrado."
           : "Este correo ya está registrado.";
   }
-  if (user.region && !regions[user.region])
+  if (user.region && !regions[normalizeRegion(user.region)])
     errors.region = "Seleccione una región válida.";
-  if (user.comuna && !regions[user.region]?.includes(user.comuna))
+  if (user.comuna && !regions[normalizeRegion(user.region)]?.includes(user.comuna))
     errors.comuna = "La comuna debe pertenecer a la región seleccionada.";
   return errors;
 }

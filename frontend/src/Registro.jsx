@@ -2,7 +2,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import Campo from './Campo';
 import { comunas, registrarUsuario, validarRegistro } from './auth';
-import './registro.css';
 const inicial = { nombre: '', apellidos: '', rut: '', correo: '', password: '', confirmarPassword: '', fechaNacimiento: '', region: '', comuna: '', direccion: '' };
 const campos = [
   ['nombre', 'Nombre', 'text', 'given-name'], ['apellidos', 'Apellidos', 'text', 'family-name'],

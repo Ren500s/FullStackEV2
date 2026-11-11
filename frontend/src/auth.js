@@ -1,9 +1,7 @@
 // Contrato compartido con la demostración HTML y el administrador.
-export const comunas = {
-  Metropolitana: ['Santiago', 'Puente Alto', 'Maipú', 'La Florida', 'Las Condes'],
-  Valparaíso: ['Valparaíso', 'Viña del Mar', 'Quilpué', 'Villa Alemana'],
-  Biobío: ['Concepción', 'Talcahuano', 'Los Ángeles', 'Coronel'],
-};
+import { KEYS, read, write } from './services/storage';
+import { regions as comunas } from './services/regions';
+export { comunas };
 export const normalizarCorreo = correo => correo.trim().toLowerCase();
 export function validarRut(rut) {
   if (!/^[1-9]\d{5,7}[\dkK]$/.test(rut)) return false;
@@ -44,7 +42,7 @@ export function validarRegistro(datos, hoy = new Date()) {
 }
 export function leerUsuarios() {
   try {
-    const usuarios = JSON.parse(localStorage.getItem('usuariosAdmin') || '[]');
+    const usuarios = read(KEYS.users, []);
     if (!Array.isArray(usuarios) || usuarios.some(u => !u || typeof u.correo !== 'string' || typeof u.password !== 'string')) throw new Error();
     return usuarios;
   } catch { throw new Error('No se pudieron leer las cuentas guardadas. Revisa el almacenamiento del navegador.'); }
@@ -57,7 +55,7 @@ export function registrarUsuario(datos) {
   if (usuarios.some(u => normalizarCorreo(u.correo) === correo)) throw new Error('El correo ya está registrado.');
   if (usuarios.some(u => String(u.run ?? u.rut ?? '').toUpperCase() === rut)) throw new Error('El RUT ya está registrado.');
   const usuario = { nombre: datos.nombre.trim(), apellidos: datos.apellidos.trim(), run: rut, correo, password: datos.password, fechaNacimiento: datos.fechaNacimiento, region: datos.region, comuna: datos.comuna, direccion: datos.direccion.trim(), rol: 'Cliente' };
-  try { localStorage.setItem('usuariosAdmin', JSON.stringify([...usuarios, usuario])); }
+  try { write(KEYS.users, [...usuarios, usuario]); }
   catch { throw new Error('No se pudo guardar la cuenta. Revisa el almacenamiento del navegador.'); }
   return usuario;
 }
@@ -65,13 +63,14 @@ export function iniciarSesion(datos) {
   const usuario = leerUsuarios().find(u => normalizarCorreo(u.correo) === normalizarCorreo(datos.correo) && u.password === datos.password);
   if (!usuario) throw new Error('Correo o contraseña incorrectos.');
   const { password: _password, ...sesion } = usuario;
-  try { localStorage.setItem('usuarioActivo', JSON.stringify(sesion)); }
+  try { write(KEYS.user, sesion); }
   catch { throw new Error('No se pudo guardar la sesión. Revisa el almacenamiento del navegador.'); }
   return sesion;
 }
 export function leerSesion() {
   try {
-    const sesion = JSON.parse(localStorage.getItem('usuarioActivo'));
+    const sesion = read(KEYS.user);
     return sesion && typeof sesion.nombre === 'string' && typeof sesion.correo === 'string' ? sesion : null;
   } catch { return null; }
 }
+export function cerrarSesion() { write(KEYS.user, undefined); }

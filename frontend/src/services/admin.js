@@ -1,4 +1,5 @@
-﻿import {
+import { normalizeRegion } from './regions';
+import {
   KEYS,
   read,
   readRaw,
@@ -34,7 +35,7 @@ export const userDefaults = {
   direccion: "",
 };
 export const normalizeProduct = (item) => ({ ...productDefaults, ...item });
-export const normalizeUser = (item) => ({ ...userDefaults, ...item });
+export const normalizeUser = (item) => ({ ...userDefaults, ...item, region: normalizeRegion(item.region || "") });
 function currentList(key, revision) {
   requireAdmin();
   const raw = readRaw(key);
@@ -57,6 +58,7 @@ export function saveRecord(kind, values, index, revision) {
   );
   if (kind === "users") {
     record.run = record.run.toUpperCase();
+    record.region = normalizeRegion(record.region);
     record.correo = record.correo.toLowerCase();
   }
   const errors =
@@ -79,8 +81,12 @@ export function saveRecord(kind, values, index, revision) {
     index !== null &&
     active?.correo?.toLowerCase() === items[index].correo?.toLowerCase()
   )
-    changes.push([KEYS.user, { ...active, ...saved }]);
+    changes.push([KEYS.user, sessionFromUser({ ...active, ...saved })]);
   writeBatch(changes);
+}
+function sessionFromUser(user) {
+  const { password: _password, ...session } = user;
+  return session;
 }
 export function deleteRecord(kind, index, revision) {
   const key = kind === "products" ? KEYS.products : KEYS.users;

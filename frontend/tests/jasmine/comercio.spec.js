@@ -1,4 +1,4 @@
-﻿import { abrirModulo, leer, guardar } from './legacy-fixture';
+﻿import { abrirModulo, leer } from './legacy-fixture';
 describe('Productos — catálogo original', () => {
   let modulo;
   beforeEach(async () => { localStorage.clear(); modulo=await abrirModulo('productos'); });

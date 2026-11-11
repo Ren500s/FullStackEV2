@@ -2,19 +2,69 @@
 import { useState } from 'react';
 import Login from './Login';
 import Registro from './Registro';
-import { leerSesion } from './auth';
+import { cerrarSesion } from './auth';
+import { KEYS } from './services/storage';
+import { useStored } from './services/useStored';
+import ErrorBoundary from './components/ErrorBoundary';
+import CartPage from './features/cart/CartPage';
+import CheckoutPage, { ReceiptPage } from './features/checkout/CheckoutPage';
+import AdminLayout, { RequireAdmin } from './features/admin/AdminLayout';
+import AdminDashboard from './features/admin/AdminDashboard';
+import ProductsPage from './features/admin/ProductsPage';
+import UsersPage from './features/admin/UsersPage';
+
 function Cuenta() {
-  const sesion = leerSesion();
+  const { value: sesion } = useStored(KEYS.user);
   const navigate = useNavigate();
   const [error, setError] = useState('');
   if (!sesion) return <Navigate to="/login" replace />;
   function salir() {
-    try { localStorage.removeItem('usuarioActivo'); navigate('/login', { replace: true }); }
+    try { cerrarSesion(); navigate('/login', { replace: true }); }
     catch { setError('No se pudo cerrar la sesión. Revisa el almacenamiento del navegador.'); }
   }
-  return <main className="auth-page"><section className="auth-card"><p className="marca">Level Up Gamer</p><h1>Bienvenido, {sesion.nombre}</h1><p>Has iniciado sesión como {sesion.rol || 'Cliente'}.</p><p>{sesion.correo}</p><button onClick={salir}>Cerrar sesión</button>{error && <p role="alert">{error}</p>}</section></main>;
+  return <main className="auth-page"><section className="auth-card">
+    <p className="marca">Level Up Gamer</p><h1>Bienvenido, {sesion.nombre}</h1>
+    <p>Has iniciado sesión como {sesion.rol || 'Cliente'}.</p><p>{sesion.correo}</p>
+    <nav className="d-flex flex-wrap gap-3 mb-3" aria-label="Mi cuenta">
+      <Link to="/carrito">Ir al carrito</Link>
+      {sesion.rol === 'Administrador' && <Link to="/admin">Panel administrador</Link>}
+    </nav>
+    <button onClick={salir}>Cerrar sesión</button>{error && <p role="alert">{error}</p>}
+  </section></main>;
 }
+function NotFound() {
+  return <main className="auth-page"><section className="auth-card">
+    <h1>Página no encontrada</h1><Link to="/login">Volver al login</Link>
+  </section></main>;
+}
+// Inicio y catálogo público React quedan a cargo de Milton.
 export function AppRoutes() {
-  return <Routes><Route path="/" element={<Navigate to="/login" replace />} /><Route path="/login" element={<Login />} /><Route path="/registro" element={<Registro />} /><Route path="/cuenta" element={<Cuenta />} /><Route path="*" element={<main className="auth-page"><section className="auth-card"><h1>Página no encontrada</h1><Link to="/login">Volver al inicio</Link></section></main>} /></Routes>;
+  return <Routes>
+    <Route path="/" element={<Navigate to="/login" replace />} />
+    <Route path="/login" element={<Login />} />
+    <Route path="/registro" element={<Registro />} />
+    <Route path="/cuenta" element={<Cuenta />} />
+    <Route path="/carrito" element={<CartPage />} />
+    <Route path="/checkout" element={<CheckoutPage />} />
+    <Route path="/checkout/orden/:id" element={<ReceiptPage />} />
+    <Route path="/admin" element={<RequireAdmin />}>
+      <Route element={<AdminLayout />}>
+        <Route index element={<AdminDashboard />} />
+        <Route path="productos" element={<ProductsPage />} />
+        <Route path="usuarios" element={<UsersPage />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Route>
+    <Route path="/login/login.html" element={<Navigate to="/login" replace />} />
+    <Route path="/registro/registro.html" element={<Navigate to="/registro" replace />} />
+    <Route path="/carrito/carrito.html" element={<Navigate to="/carrito" replace />} />
+    <Route path="/checkout/checkout.html" element={<Navigate to="/checkout" replace />} />
+    <Route path="/admin/admin.html" element={<Navigate to="/admin" replace />} />
+    <Route path="/admin/productos-admin.html" element={<Navigate to="/admin/productos" replace />} />
+    <Route path="/admin/usuarios-admin.html" element={<Navigate to="/admin/usuarios" replace />} />
+    <Route path="*" element={<NotFound />} />
+  </Routes>;
 }
-export default function App() { return <BrowserRouter><AppRoutes /></BrowserRouter>; }
+export default function App() {
+  return <BrowserRouter><ErrorBoundary><AppRoutes /></ErrorBoundary></BrowserRouter>;
+}
