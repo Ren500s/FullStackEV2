@@ -60,3 +60,7 @@ como demostraciones cuando corresponda.
 
 Cada integrante realizará sus aportes y commits en su propia rama.
 El trabajo se integrará en main mediante pull requests.
+
+## Login y Registro en React (Jordan)
+
+La versión React está en `frontend/`. Consulta [la guía de ejecución, validaciones y pruebas](frontend/README.md). Desde la raíz, `npm run dev`, `npm test`, `npm run build` y `npm run lint` delegan al frontend. Las páginas HTML originales se conservan para el resto del proyecto.
