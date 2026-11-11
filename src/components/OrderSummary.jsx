@@ -1,5 +1,4 @@
-﻿import { Link } from "react-router";
-import { money, cartTotal } from "../services/money";
+﻿import { money, cartTotal } from "../services/money";
 export default function OrderSummary({ items, children }) {
   return (
     <section className="gamer-panel resumen-carrito">

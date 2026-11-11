@@ -49,7 +49,12 @@ export function saveRecord(kind, values, index, revision) {
   const items = currentList(key, revision);
   if (index !== null && !items[index])
     throw new Error("El registro ya no existe.");
-  const record = normalizeFields(values);
+  const defaults = kind === "products" ? productDefaults : userDefaults;
+  const record = normalizeFields(
+    Object.fromEntries(
+      Object.keys(defaults).map((key) => [key, values[key] ?? defaults[key]]),
+    ),
+  );
   if (kind === "users") {
     record.run = record.run.toUpperCase();
     record.correo = record.correo.toLowerCase();
