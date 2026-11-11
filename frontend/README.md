@@ -1,16 +1,49 @@
-# React + Vite
+﻿# Level Up Gamer — Login y Registro React
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Parte de Jordan, desarrollada sobre los avances existentes. El frontend está en `frontend/`; las páginas HTML originales se conservan en la raíz del repositorio.
 
-Currently, two official plugins are available:
+## Ejecutar
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Requiere una versión de Node compatible con Vite 8 (Node 22.12 o superior). Desde la raíz se pueden usar `npm run dev`, `npm test`, `npm run build` y `npm run lint`; los scripts delegan al frontend. En Windows, `npm.cmd` evita la restricción de ejecución de `npm.ps1`.
 
-## React Compiler
+Para instalar desde un clon nuevo: `npm --prefix frontend ci`. Para presentar: `npm run dev`, o `npm run build` y `npm run preview` para revisar la compilación. Abrir la URL indicada por Vite.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Rutas
 
-## Expanding the Oxlint configuration
+- `/login`: validación, autenticación y enlace al registro.
+- `/registro`: creación de cuenta y regreso al login con confirmación.
+- `/cuenta`: bienvenida, rol, correo y cierre de sesión. Sin sesión redirige al login.
+- `/`: redirige al login. Las rutas desconocidas muestran un enlace para regresar.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+Las rutas funcionan al abrirlas directamente en Vite y Vite Preview. Un alojamiento estático deberá redirigir las rutas de la SPA a `index.html`.
+
+## Reglas originales conservadas
+
+- RUT chileno de 7 a 9 caracteres, sin puntos ni guion, con dígito verificador módulo 11 (K mayúscula o minúscula), único.
+- Nombre obligatorio hasta 50 caracteres; apellidos hasta 100.
+- Correo obligatorio hasta 100 caracteres: @duoc.cl, @profesor.duoc.cl o @gmail.com. Se normalizan espacios exteriores y mayúsculas; debe ser único.
+- Contraseña de 4 a 10 caracteres y confirmación idéntica.
+- Fecha válida y al menos 18 años cumplidos.
+- Región, comuna dependiente y dirección obligatorias; dirección hasta 300 caracteres.
+- Se conservan las tres regiones y todas las comunas de la versión HTML original.
+
+Los formularios tienen etiquetas, autocompletado, mensajes asociados a cada campo, foco en el primer error y control para mostrar u ocultar contraseñas. El diseño conserva fondo Cthulhu, ilustraciones originales y acentos verdes/azules. Registro usa una columna en pantallas pequeñas.
+
+## Persistencia y alcance
+
+Se mantiene `usuariosAdmin` y el esquema original (`run`, `rol: Cliente`, etc.) para las cuentas; `usuarioActivo` guarda la sesión sin contraseña. Las cuentas y la sesión persisten al recargar en el mismo origen del navegador. Los errores de JSON o almacenamiento bloqueado se muestran sin sobrescribir las cuentas existentes.
+
+Esta entrega es una demostración académica sin backend, tal como establece el README general. Las cuentas guardan contraseñas en texto plano para mantener compatibilidad con el administrador HTML existente: usar exclusivamente datos y contraseñas ficticios. La sesión local y la protección de `/cuenta` no sustituyen autenticación ni autorización del servidor. Los módulos HTML de Administrador/Vendedor no se migraron: el login React muestra el rol en `/cuenta` y no redirige a páginas inexistentes en el servidor Vite.
+
+## Verificación
+
+`npm test` ejecuta Vitest y Testing Library con JSDOM, sin modificar datos del navegador real. Cubre validaciones, duplicados, persistencia, fallos de almacenamiento, errores de credenciales, sesión, navegación y el recorrido completo registro → login → cuenta → cierre de sesión.
+
+El entorno de pruebas usa una instancia aislada del almacenamiento de JSDOM para evitar conflictos con el `localStorage` experimental de Node. Si Windows bloquea procesos de Vitest con EPERM, debe ejecutarse con el permiso correspondiente; no debe considerarse aprobado un test que no se ejecutó.
+
+### Resultado de esta entrega
+
+- 51 pruebas aprobadas en 2 archivos (Vitest y Testing Library).
+- Compilación de producción y análisis Oxlint correctos.
+- Respuesta HTTP 200 de `/login`, `/registro` y de las imágenes originales en el servidor Vite.
+- La inspección visual en Chrome quedó pendiente: el proveedor de navegador no estaba disponible y la autorización de acceso a la ventana expiró. Las pruebas de componentes verifican contenido y comportamiento, pero no sustituyen una captura visual en escritorio y móvil.
