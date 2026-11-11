@@ -1,7 +1,7 @@
-// Datos iniciales del proyecto original; no reemplazan registros existentes.
+// Cuentas demo originales con digitos verificadores corregidos. No reemplazan datos existentes.
 export const users = [
   {
-    run: "19011022K",
+    run: "190110222",
     nombre: "Administrador",
     apellidos: "Level-Up",
     correo: "admin@gmail.com",
@@ -12,9 +12,8 @@ export const users = [
     comuna: "Santiago",
     direccion: "Level-Up Gamer",
   },
-
   {
-    run: "19011023K",
+    run: "190110230",
     nombre: "Vendedor",
     apellidos: "Level-Up",
     correo: "vendedor@gmail.com",
@@ -25,9 +24,8 @@ export const users = [
     comuna: "Santiago",
     direccion: "Level-Up Gamer",
   },
-
   {
-    run: "19011024K",
+    run: "190110249",
     nombre: "Cliente",
     apellidos: "Demo",
     correo: "cliente@gmail.com",
