@@ -37,13 +37,13 @@ Esta entrega es una demostración académica sin backend, tal como establece el 
 
 ## Verificación
 
-`npm test` ejecuta Vitest y Testing Library con JSDOM, sin modificar datos del navegador real. Cubre validaciones, duplicados, persistencia, fallos de almacenamiento, errores de credenciales, sesión, navegación y el recorrido completo registro → login → cuenta → cierre de sesión.
+`npm test` ejecuta la suite principal de Jasmine y Karma en Chrome Headless: 62 casos de Login, Registro, productos, carrito, checkout y CRUD. La suite anterior de Vitest (51 casos) se conserva con `npm run test:vitest`. Consulta la [matriz de pruebas y requisitos](tests/README.md).
 
 El entorno de pruebas usa una instancia aislada del almacenamiento de JSDOM para evitar conflictos con el `localStorage` experimental de Node. Si Windows bloquea procesos de Vitest con EPERM, debe ejecutarse con el permiso correspondiente; no debe considerarse aprobado un test que no se ejecutó.
 
 ### Resultado de esta entrega
 
-- 51 pruebas aprobadas en 2 archivos (Vitest y Testing Library).
+- 62 pruebas Jasmine/Karma aprobadas y 51 pruebas adicionales Vitest aprobadas.
 - Compilación de producción y análisis Oxlint correctos.
 - Respuesta HTTP 200 de `/login`, `/registro` y de las imágenes originales en el servidor Vite.
 - La inspección visual en Chrome quedó pendiente: el proveedor de navegador no estaba disponible y la autorización de acceso a la ventana expiró. Las pruebas de componentes verifican contenido y comportamiento, pero no sustituyen una captura visual en escritorio y móvil.

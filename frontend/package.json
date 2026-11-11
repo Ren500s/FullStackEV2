@@ -9,10 +9,11 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "karma start karma.conf.cjs",
-    "test:watch": "vitest",
+    "test:watch": "karma start karma.conf.cjs --no-single-run --auto-watch",
     "test:vitest": "vitest run",
     "test:karma": "karma start karma.conf.cjs",
-    "test:karma:watch": "karma start karma.conf.cjs --no-single-run --auto-watch"
+    "test:karma:watch": "karma start karma.conf.cjs --no-single-run --auto-watch",
+    "test:vitest:watch": "vitest"
   },
   "dependencies": {
     "react": "^19.3.1",
