@@ -60,3 +60,18 @@ como demostraciones cuando corresponda.
 
 Cada integrante realizará sus aportes y commits en su propia rama.
 El trabajo se integrará en main mediante pull requests.
+
+## Migración React de Alejandro
+
+Carrito, checkout y administración se implementaron con React, Vite, React Router y Bootstrap conservando el diseño y las claves de almacenamiento originales.
+
+```powershell
+npm.cmd ci
+npm.cmd run dev
+```
+
+Abrir `http://127.0.0.1:5173/app.html`. El home HTML original sigue en `/`.
+
+Para compilar: `npm.cmd run build`. Para revisar el build: `npm.cmd run preview`.
+
+Consultar [la entrega de Alejandro](docs/ALEJANDRO.md) para conocer el análisis, las reglas, las cuentas demo, las verificaciones y el contrato de integración con Jordan y Milton. Los cambios permanecen locales, pendientes de revisión y aprobación; Jasmine y Karma corresponden a Jordan.
