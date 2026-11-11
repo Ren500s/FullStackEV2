@@ -5,6 +5,7 @@ import CheckoutPage, { ReceiptPage } from "./features/checkout/CheckoutPage";
 import AdminLayout, { RequireAdmin } from "./features/admin/AdminLayout";
 import AdminDashboard from "./features/admin/AdminDashboard";
 import ProductsPage from "./features/admin/ProductsPage";
+import UsersPage from "./features/admin/UsersPage";
 const legacyRoutes = {
   "/carrito/carrito.html": "/carrito",
   "/checkout/checkout.html": "/checkout",
@@ -17,14 +18,6 @@ function NotFound() {
     <main className="container py-5">
       <h1>Página no encontrada</h1>
       <Link to="/carrito">Volver al carrito</Link>
-    </main>
-  );
-}
-function Pending({ title }) {
-  return (
-    <main className="container py-5">
-      <h1>{title}</h1>
-      <Link to="/carrito">Carrito</Link>
     </main>
   );
 }
@@ -44,7 +37,14 @@ export function FeatureRoutes() {
       <Route path="/carrito" element={<CartPage />} />
       <Route path="/checkout" element={<CheckoutPage />} />
       <Route path="/checkout/orden/:id" element={<ReceiptPage />} />
-      <Route path="/admin/*" element={<Pending title="Administración" />} />
+      <Route path="/admin" element={<RequireAdmin />}>
+        <Route element={<AdminLayout />}>
+          <Route index element={<AdminDashboard />} />
+          <Route path="productos" element={<ProductsPage />} />
+          <Route path="usuarios" element={<UsersPage />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
