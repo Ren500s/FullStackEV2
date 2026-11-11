@@ -55,6 +55,8 @@ it('restaura sesión al abrir cuenta', () => {
 it('ofrece navegación entre formularios y ruta inexistente', async () => {
   const user = abrir('/desconocida');
   await user.click(screen.getByRole('link',{name:'Volver al inicio'}));
+  expect(screen.getByRole('heading',{name:'TU PRÓXIMA PARTIDA COMIENZA AQUÍ'})).toBeInTheDocument();
+  await user.click(screen.getByRole('link',{name:'Login'}));
   await user.click(screen.getByRole('link',{name:'Regístrate'}));
   expect(screen.getByRole('heading',{name:'Crea tu cuenta'})).toBeInTheDocument();
   await user.click(screen.getByRole('link',{name:'Inicia sesión'}));

@@ -2,7 +2,7 @@
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '../../src/App';
 // Viewports reales del iframe de Chrome; carga el mismo CSS de producción.
-const styles=['/base/frontend/node_modules/bootstrap/dist/css/bootstrap.min.css','/base/frontend/src/styles/theme.css','/base/frontend/src/login.css','/base/frontend/src/registro.css'];
+const styles=['/base/frontend/node_modules/bootstrap/dist/css/bootstrap.min.css','/base/frontend/src/styles/theme.css','/base/frontend/src/login.css','/base/frontend/src/registro.css','/base/frontend/src/features/store/store.css'];
 describe('Diseño integrado con Bootstrap en Chrome',()=>{
  let frame;
  beforeEach(()=>{
@@ -11,7 +11,7 @@ describe('Diseño integrado con Bootstrap en Chrome',()=>{
   localStorage.setItem('carrito',JSON.stringify([{nombre:'Control gamer',precio:10000,cantidad:2}]));
  });
  afterEach(()=>{cleanup();frame?.remove();localStorage.clear();});
- for(const width of [390,1366]) for(const route of ['/login','/registro','/carrito','/checkout','/admin/productos','/admin/usuarios']){
+ for(const width of [390,1366]) for(const route of ['/','/productos','/login','/registro','/carrito','/checkout','/admin/productos','/admin/usuarios']){
   it(`${route} a ${width}px no desborda y mantiene controles visibles`,async()=>{
    frame=document.createElement('iframe');frame.style.cssText=`width:${width}px;height:900px;border:0`;document.body.append(frame);
    const doc=frame.contentDocument;
@@ -24,6 +24,15 @@ describe('Diseño integrado con Bootstrap en Chrome',()=>{
    for(const input of root.querySelectorAll('input:not([type=file]),select'))expect(input.getBoundingClientRect().width).toBeGreaterThan(0);
    if(route==='/registro')expect(frame.contentWindow.getComputedStyle(root.querySelector('.registro-grid')).gridTemplateColumns.split(' ').length).toBe(width===390?1:2);
    if(route.startsWith('/admin'))expect(frame.contentWindow.getComputedStyle(root.querySelector('.admin-shell')).flexDirection).toBe(width===390?'column':'row');
+   if(route==='/'||route==='/productos') {
+    const cards=[...root.querySelectorAll('.store-card')];
+    expect(cards[0].getBoundingClientRect().width).toBeGreaterThan(0);
+    expect(Math.abs(cards[0].getBoundingClientRect().top-cards[1].getBoundingClientRect().top)<2).toBe(width===1366);
+    for(const control of root.querySelectorAll('button,nav a')) {
+     const rect=control.getBoundingClientRect();
+     expect(rect.width).toBeGreaterThan(0);expect(rect.left).toBeGreaterThanOrEqual(0);expect(rect.right).toBeLessThanOrEqual(width+1);
+    }
+   }
   });
  }
 });

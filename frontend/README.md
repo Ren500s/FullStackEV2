@@ -21,7 +21,9 @@ Los scripts de la raíz siguen delegando a `frontend`. Vite sirve las rutas dire
 
 | Ruta | Implementación |
 | --- | --- |
-| `/` | Conserva redirección al login; Inicio/Home React pendiente de Milton |
+| `/` | Milton: Inicio React con seis productos destacados originales |
+| `/productos` | Milton: catálogo React con nueve productos originales y filtros |
+| `/productos/:id` | Milton: detalle público con datos compartidos |
 | `/login`, `/registro` | Jordan: validaciones y autenticación local |
 | `/cuenta` | Sesión, navegación al carrito y panel según rol, cierre de sesión |
 | `/carrito` | Alejandro: selector administrativo, cantidades, eliminación, resumen |
@@ -30,7 +32,7 @@ Los scripts de la raíz siguen delegando a `frontend`. Vite sirve las rutas dire
 | `/admin` | Panel restringido al rol `Administrador` |
 | `/admin/productos`, `/admin/usuarios` | CRUD validados, búsqueda y confirmación de eliminación |
 
-Los enlaces antiguos de login, registro, carrito, checkout y administración terminados en `.html` redirigen a sus rutas React. El catálogo público React no está implementado: se identifica como pendiente de Milton. El selector dentro del carrito usa productos administrativos existentes y no sustituye ese catálogo. Las páginas HTML originales permanecen intactas.
+Los enlaces antiguos de Inicio, catálogo, login, registro, carrito, checkout y administración terminados en `.html` redirigen a sus rutas React. El selector dentro del carrito usa productos administrativos existentes; el catálogo público conserva sus nueve productos originales en una lista independiente. Las páginas HTML originales permanecen intactas. Véase [la entrega local de Milton](docs/MILTON.md).
 
 ## Arquitectura y estilos
 

@@ -105,7 +105,7 @@ export default function CartPage() {
         <Link className="volver" to="/cuenta">
           Mi cuenta
         </Link>
-        <p className="text-center muted mt-3">Catálogo público React pendiente de integración por Milton.</p>
+        <Link className="volver" to="/productos">Seguir comprando en el catálogo</Link>
         <Link className="volver" to="/admin">
           Administración
         </Link>

@@ -12,6 +12,10 @@ import AdminLayout, { RequireAdmin } from './features/admin/AdminLayout';
 import AdminDashboard from './features/admin/AdminDashboard';
 import ProductsPage from './features/admin/ProductsPage';
 import UsersPage from './features/admin/UsersPage';
+import PublicLayout from './features/store/PublicLayout';
+import HomePage from './features/home/HomePage';
+import CatalogPage from './features/catalog/CatalogPage';
+import ProductDetailPage from './features/catalog/ProductDetailPage';
 
 function Cuenta() {
   const { value: sesion } = useStored(KEYS.user);
@@ -26,6 +30,7 @@ function Cuenta() {
     <p className="marca">Level Up Gamer</p><h1>Bienvenido, {sesion.nombre}</h1>
     <p>Has iniciado sesión como {sesion.rol || 'Cliente'}.</p><p>{sesion.correo}</p>
     <nav className="d-flex flex-wrap gap-3 mb-3" aria-label="Mi cuenta">
+      <Link to="/">Inicio</Link><Link to="/productos">Catálogo</Link>
       <Link to="/carrito">Ir al carrito</Link>
       {sesion.rol === 'Administrador' && <Link to="/admin">Panel administrador</Link>}
     </nav>
@@ -34,13 +39,18 @@ function Cuenta() {
 }
 function NotFound() {
   return <main className="auth-page"><section className="auth-card">
-    <h1>Página no encontrada</h1><Link to="/login">Volver al login</Link>
+    <h1>Página no encontrada</h1><Link to="/">Volver al inicio</Link>
   </section></main>;
 }
-// Inicio y catálogo público React quedan a cargo de Milton.
 export function AppRoutes() {
   return <Routes>
-    <Route path="/" element={<Navigate to="/login" replace />} />
+    <Route element={<PublicLayout />}>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/productos" element={<CatalogPage />} />
+      <Route path="/productos/:id" element={<ProductDetailPage />} />
+    </Route>
+    <Route path="/index.html" element={<Navigate to="/" replace />} />
+    <Route path="/productos/productos.html" element={<Navigate to="/productos" replace />} />
     <Route path="/login" element={<Login />} />
     <Route path="/registro" element={<Registro />} />
     <Route path="/cuenta" element={<Cuenta />} />
