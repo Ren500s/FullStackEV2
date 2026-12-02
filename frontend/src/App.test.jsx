@@ -1,8 +1,12 @@
-﻿import { expect, it } from 'vitest';
+import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from './App';
+import { cerrarSesion, iniciarSesion, restaurarSesion } from './auth';
+import { apiFalsa } from '../tests/api-falsa';
+beforeEach(() => vi.stubGlobal('fetch', apiFalsa().fetch));
+afterEach(() => cerrarSesion());
 const datos = { nombre:'Jordan', apellidos:'Caro', rut:'123456785', correo:'jordan@gmail.com', password:'abcd', confirmarPassword:'abcd', fechaNacimiento:'2000-01-01', direccion:'Calle 123' };
 function abrir(ruta) { render(<MemoryRouter initialEntries={[ruta]}><AppRoutes /></MemoryRouter>); return userEvent.setup(); }
 it('completa registro, login y cierre de sesión', async () => {
@@ -21,7 +25,7 @@ it('completa registro, login y cierre de sesión', async () => {
   await user.click(screen.getByRole('button',{name:'Ingresar'}));
   expect(await screen.findByRole('heading',{name:'Bienvenido, Jordan'})).toBeInTheDocument();
   await user.click(screen.getByRole('button',{name:'Cerrar sesión'}));
-  expect(screen.getByRole('heading',{name:'Iniciar sesión'})).toBeInTheDocument();
+  expect(await screen.findByRole('heading',{name:'Iniciar sesión'})).toBeInTheDocument();
   expect(localStorage.getItem('usuarioActivo')).toBeNull();
 });
 it('muestra errores asociados y enfoca el primer campo inválido', async () => {
@@ -48,13 +52,18 @@ it('cambia las comunas y limpia la selección al cambiar región', async () => {
   expect(screen.queryByRole('option',{name:'Santiago'})).not.toBeInTheDocument();
 });
 it('protege la cuenta sin sesión', () => { abrir('/cuenta'); expect(screen.getByRole('heading',{name:'Iniciar sesión'})).toBeInTheDocument(); });
-it('restaura sesión al abrir cuenta', () => {
-  localStorage.setItem('usuarioActivo',JSON.stringify({nombre:'Jordan',correo:'jordan@gmail.com',rol:'Cliente'}));
-  abrir('/cuenta'); expect(screen.getByRole('heading',{name:'Bienvenido, Jordan'})).toBeInTheDocument();
+it('restaura el perfil al volver a abrir cuenta', async () => {
+  vi.stubGlobal('fetch', apiFalsa({ usuarios: [{ ...datos, rol: 'CLIENTE' }] }).fetch);
+  await iniciarSesion(datos);
+  await restaurarSesion();
+  abrir('/cuenta');
+  expect(screen.getByRole('heading',{name:'Bienvenido, Jordan'})).toBeInTheDocument();
 });
 it('ofrece navegación entre formularios y ruta inexistente', async () => {
   const user = abrir('/desconocida');
   await user.click(screen.getByRole('link',{name:'Volver al inicio'}));
+  expect(screen.getByRole('heading',{name:'TU PRÓXIMA PARTIDA COMIENZA AQUÍ'})).toBeInTheDocument();
+  await user.click(screen.getByRole('link',{name:'Login'}));
   await user.click(screen.getByRole('link',{name:'Regístrate'}));
   expect(screen.getByRole('heading',{name:'Crea tu cuenta'})).toBeInTheDocument();
   await user.click(screen.getByRole('link',{name:'Inicia sesión'}));
@@ -65,15 +74,11 @@ it('informa credenciales incorrectas', async () => {
   await user.type(screen.getByLabelText('Correo electrónico'),'nadie@gmail.com');
   await user.type(screen.getByLabelText('Contraseña',{exact:true}),'abcd');
   await user.click(screen.getByRole('button',{name:'Ingresar'}));
-  expect(screen.getByRole('alert')).toHaveTextContent('Correo o contraseña incorrectos');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Correo o contraseña incorrectos');
 });
 
-it('muestra error de cuentas corruptas sin borrarlas', async () => {
-  localStorage.setItem('usuariosAdmin','{');
-  const user = abrir('/login');
-  await user.type(screen.getByLabelText('Correo electrónico'),'jordan@gmail.com');
-  await user.type(screen.getByLabelText('Contraseña',{exact:true}),'abcd');
-  await user.click(screen.getByRole('button',{name:'Ingresar'}));
-  expect(screen.getByRole('alert')).toHaveTextContent('No se pudieron leer las cuentas');
-  expect(localStorage.getItem('usuariosAdmin')).toBe('{');
+it('ignora una sesión ficticia guardada en localStorage', () => {
+  localStorage.setItem('usuarioActivo', JSON.stringify({ nombre: 'Falso', rol: 'ADMIN' }));
+  abrir('/admin');
+  expect(screen.getByRole('heading', { name: 'Acceso restringido' })).toBeInTheDocument();
 });

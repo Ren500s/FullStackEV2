@@ -1,68 +1,95 @@
-﻿import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, act, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '../../src/App';
-import { initializeData } from '../../src/services/initialize';
-import { write, KEYS } from '../../src/services/storage';
-import { saveRecord } from '../../src/services/admin';
-import { iniciarSesion, registrarUsuario, cerrarSesion } from '../../src/auth';
-const cuenta={nombre:'Jordan',apellidos:'Caro',rut:'123456785',correo:'jordan@gmail.com',password:'abcd',confirmarPassword:'abcd',fechaNacimiento:'2000-01-01',region:'Valparaíso',comuna:'Viña del Mar',direccion:'Calle 123'};
-const open=route=>render(<MemoryRouter initialEntries={[route]}><AppRoutes /></MemoryRouter>);
-const click=name=>fireEvent.click(screen.getByRole('button',{name}));
-const change=(id,value)=>fireEvent.change(document.getElementById(id),{target:{value}});
-const read=key=>JSON.parse(localStorage.getItem(key));
-function login(correo,password) { change('correo',correo);change('password',password);click('Ingresar'); }
-describe('Integración de producción Jordan y Alejandro',()=>{
- beforeEach(()=>localStorage.clear());
- afterEach(()=>{cleanup();localStorage.clear();});
- it('registra, inicia sesión, agrega un producto, compra y conserva comprobante al recargar',async()=>{
-  initializeData();open('/registro');
-  for(const [id,value] of Object.entries(cuenta))change(id,value);
-  click('Registrarse');expect(screen.getByRole('status').textContent).toContain('Registro exitoso');
-  login(cuenta.correo,cuenta.password);
-  fireEvent.click(screen.getByRole('link',{name:'Ir al carrito'}));
-  fireEvent.click(screen.getByText('Agregar productos'));change('cart-product','0');click('Agregar al carrito');
-  const product=read('productosAdmin')[0];
-  fireEvent.click(screen.getByRole('link',{name:'Finalizar compra'}));
-  expect(screen.getByLabelText('Correo de la sesión *').value).toBe(cuenta.correo);
-  click('Confirmar compra');await screen.findByRole('heading',{name:'Compra realizada correctamente'});
-  expect(read('ordenes')[0]).toEqual(jasmine.objectContaining({correo:cuenta.correo,total:product.precio,estado:'Pendiente'}));
-  expect(read('carrito')).toEqual([]);expect(read('usuarioActivo').password).toBeUndefined();
-  cleanup();open('/checkout/orden/1');expect(screen.getByRole('heading',{name:'Compra realizada correctamente'})).toBeTruthy();
- });
- it('autentica administrador demo, accede al CRUD y cierra sesión dentro de la SPA',()=>{
-  initializeData();open('/login');login('admin@gmail.com','admin123');
-  fireEvent.click(screen.getByRole('link',{name:'Panel administrador'}));
-  fireEvent.click(screen.getByRole('link',{name:'Productos'}));
-  expect(screen.getByRole('heading',{name:'Administrar productos'})).toBeTruthy();
-  click('Cerrar sesión');expect(screen.getByRole('heading',{name:'Iniciar sesión'})).toBeTruthy();expect(read('usuarioActivo')).toBeNull();
- });
- it('revoca panel al cerrar sesión mediante el servicio compartido',()=>{
-  initializeData();iniciarSesion({correo:'admin@gmail.com',password:'admin123'});open('/admin/usuarios');
-  act(()=>cerrarSesion());expect(screen.getByRole('heading',{name:'Acceso restringido'})).toBeTruthy();expect(screen.queryByRole('table')).toBeNull();
- });
- it('actualiza Cuenta cuando cambia la sesión en otra pestaña',()=>{
-  registrarUsuario(cuenta);iniciarSesion(cuenta);open('/cuenta');
-  act(()=>{localStorage.removeItem(KEYS.user);window.dispatchEvent(new StorageEvent('storage',{key:KEYS.user}));});
-  expect(screen.getByRole('heading',{name:'Iniciar sesión'})).toBeTruthy();
- });
- it('edita cuenta administrativa activa sin guardar contraseña en sesión',()=>{
-  initializeData();iniciarSesion({correo:'admin@gmail.com',password:'admin123'});open('/cuenta');
-  const users=read(KEYS.users);
-  act(()=>saveRecord('users',{...users[0],nombre:'Admin editado',password:'nuevo123'},0,localStorage.getItem(KEYS.users)));
-  expect(screen.getByRole('heading',{name:'Bienvenido, Admin editado'})).toBeTruthy();expect(read(KEYS.user).password).toBeUndefined();expect(read(KEYS.users)[0].password).toBe('nuevo123');
- });
- it('edita desde CRUD la región acentuada de una cuenta registrada',()=>{
-  registrarUsuario(cuenta);write(KEYS.user,{nombre:'Admin',rol:'Administrador'});open('/admin/usuarios');click('Editar Jordan');
-  expect(screen.getByLabelText('Región (opcional)').value).toBe('Valparaíso');expect(screen.getByLabelText('Comuna (opcional)').value).toBe('Viña del Mar');
-  click('Guardar cambios');expect(read(KEYS.users)[0].region).toBe('Valparaíso');expect(screen.getByRole('status').textContent).toContain('actualizado');
- });
- it('normaliza regiones históricas de Alejandro sin perder comuna',()=>{
-  write(KEYS.users,[{...cuenta,run:cuenta.rut,rol:'Cliente',region:'Biobio',comuna:'Concepción'}]);write(KEYS.user,{nombre:'Admin',rol:'Administrador'});open('/admin/usuarios');click('Editar Jordan');
-  expect(screen.getByLabelText('Región (opcional)').value).toBe('Biobío');click('Guardar cambios');expect(read(KEYS.users)[0].comuna).toBe('Concepción');expect(read(KEYS.users)[0].region).toBe('Biobío');
- });
- it('inicialización conserva cuentas y productos ya guardados, incluso listas vacías',()=>{
-  registrarUsuario(cuenta);write(KEYS.products,[]);initializeData();initializeData();expect(read(KEYS.users).length).toBe(1);expect(read(KEYS.users)[0].correo).toBe(cuenta.correo);expect(read(KEYS.products)).toEqual([]);
- });
- for(const [old,heading] of [['/carrito/carrito.html','Mi Carrito'],['/checkout/checkout.html','Checkout'],['/admin/usuarios-admin.html','Acceso restringido']])
-  it(`resuelve enlace histórico ${old} en el Router único`,()=>{open(old);expect(screen.getByRole('heading',{name:heading})).toBeTruthy();});
+import { iniciarSesion, registrarUsuario, restaurarSesion, cerrarSesion } from '../../src/auth';
+import { addToCart } from '../../src/services/cart';
+import { apiFalsa, cuentaPrueba } from '../api-falsa';
+
+const admin = { nombre: 'Admin', correo: 'admin@gmail.com', password: 'abcd', rol: 'ADMIN' };
+const vendedor = { nombre: 'Vendedor', correo: 'ventas@gmail.com', password: 'abcd', rol: 'VENDEDOR' };
+const abrir = ruta => render(<MemoryRouter initialEntries={[ruta]}><AppRoutes /></MemoryRouter>);
+const pulsar = nombre => fireEvent.click(screen.getByRole('button', { name: nombre }));
+
+describe('Integración React con el contrato REST', () => {
+  let api;
+  beforeEach(() => {
+    localStorage.clear();
+    api = apiFalsa({ usuarios: [admin, vendedor] });
+    spyOn(window, 'fetch').and.callFake(api.fetch);
+  });
+  afterEach(async () => { cleanup(); await cerrarSesion(); localStorage.clear(); });
+
+  it('registra, compra y consulta el comprobante tras restaurar la sesión', async () => {
+    await registrarUsuario(cuentaPrueba);
+    await iniciarSesion(cuentaPrueba);
+    addToCart(api.listas.productos[0], 2);
+    abrir('/checkout');
+    expect(screen.getByLabelText('Correo de la sesión *').value).toBe(cuentaPrueba.correo);
+    pulsar('Confirmar compra');
+    await screen.findByRole('heading', { name: 'Compra realizada correctamente' });
+    const compra = api.peticiones.find(item => item.ruta === 'ordenes' && item.metodo === 'POST');
+    expect(compra.datos.productos).toEqual([{ id: 'catan', cantidad: 2 }]);
+    expect(api.listas.ordenes[0].total).toBe(59980);
+    expect(JSON.parse(localStorage.getItem('carrito'))).toEqual([]);
+    expect(localStorage.getItem('ordenes')).toBeNull();
+    cleanup();
+    await restaurarSesion();
+    abrir('/checkout/orden/1');
+    await screen.findByRole('heading', { name: 'Compra realizada correctamente' });
+  });
+
+  it('la salida revoca el panel y un cliente no entra por URL', async () => {
+    await iniciarSesion(admin);
+    abrir('/admin/usuarios');
+    expect(screen.getByRole('heading', { name: 'Administrar usuarios' })).toBeTruthy();
+    await act(() => cerrarSesion());
+    expect(screen.getByRole('heading', { name: 'Acceso restringido' })).toBeTruthy();
+    cleanup();
+    await registrarUsuario(cuentaPrueba);
+    await iniciarSesion(cuentaPrueba);
+    abrir('/admin/productos');
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('el vendedor ve productos y órdenes sin acciones de administración', async () => {
+    await iniciarSesion(vendedor);
+    abrir('/cuenta');
+    expect(screen.getByRole('heading', { name: 'Consultar productos' })).toBeTruthy();
+    expect(await screen.findByText('Catan')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Guardar|Editar|Eliminar/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Usuarios' })).toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: 'Órdenes' }));
+    expect(screen.getByRole('heading', { name: 'Órdenes' })).toBeTruthy();
+    cleanup();
+    abrir('/admin/usuarios');
+    expect(screen.getByRole('heading', { name: 'Acceso restringido' })).toBeTruthy();
+  });
+
+  it('edita un usuario con región acentuada y elimina con confirmación', async () => {
+    await registrarUsuario(cuentaPrueba);
+    await iniciarSesion(admin);
+    abrir('/admin/usuarios');
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar Jordan' }));
+    expect(screen.getByLabelText('Región (opcional)').value).toBe('Valparaíso');
+    expect(screen.getByLabelText('Comuna (opcional)').value).toBe('Viña del Mar');
+    fireEvent.change(document.getElementById('nombre'), { target: { value: 'Jordan editado' } });
+    pulsar('Guardar cambios');
+    await screen.findByRole('button', { name: 'Editar Jordan editado' });
+    expect(api.listas.usuarios.find(item => item.correo === cuentaPrueba.correo).region).toBe('Valparaíso');
+    pulsar('Eliminar Jordan editado');
+    const dialogo = screen.getByRole('dialog');
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Eliminar' }));
+    expect((await screen.findByText('Usuario eliminado correctamente.'))).toBeTruthy();
+  });
+
+  for (const [ruta, titulo] of [
+    ['/carrito/carrito.html', 'Mi Carrito'],
+    ['/checkout/checkout.html', 'Checkout'],
+    ['/admin/usuarios-admin.html', 'Acceso restringido'],
+  ]) {
+    it(`resuelve el enlace histórico ${ruta}`, () => {
+      abrir(ruta);
+      expect(screen.getByRole('heading', { name: titulo })).toBeTruthy();
+    });
+  }
 });
