@@ -1,17 +1,17 @@
-﻿import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
-import { KEYS, write } from "../../services/storage";
-import { useStored } from "../../services/useStored";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { cerrarSesion } from "../../auth";
+import { useSesion } from "../../services/useSesion";
 import { useState } from "react";
 import Notice from "../../components/Notice";
-export function RequireAdmin() {
-  const { value: user } = useStored(KEYS.user);
-  return user?.rol === "Administrador" ? (
-    <Outlet />
+export function RequireAdmin({ roles = ["ADMIN", "VENDEDOR"], children }) {
+  const user = useSesion();
+  return roles.includes(user?.rol) ? (
+    children || <Outlet />
   ) : (
     <main className="container py-5">
       <section className="gamer-panel">
         <h1>Acceso restringido</h1>
-        <p>Debes iniciar sesión como Administrador.</p>
+        <p>Tu cuenta no tiene permiso para acceder a esta sección.</p>
         <Link className="btn btn-gamer me-3" to="/login">
           Iniciar sesión
         </Link>
@@ -22,7 +22,7 @@ export function RequireAdmin() {
 }
 export default function AdminLayout() {
   const navigate = useNavigate();
-  const { value: user } = useStored(KEYS.user);
+  const user = useSesion();
   const [error, setError] = useState("");
   return (
     <div className="admin-shell">
@@ -38,20 +38,20 @@ export default function AdminLayout() {
       </a>
       <aside className="menu-admin">
         <h2>Level-Up Gamer</h2>
-        <p>Panel administrador</p>
+        <p>{user?.rol === "ADMIN" ? "Panel administrador" : "Panel vendedor"}</p>
         <nav aria-label="Administración">
-          <NavLink to="/admin" end>
+          {user?.rol === "ADMIN" && <NavLink to="/admin" end>
             Inicio
-          </NavLink>
+          </NavLink>}
           <NavLink to="/admin/productos">Productos</NavLink>
-          <NavLink to="/admin/usuarios">Usuarios</NavLink>
-          <Link to="/carrito">Carrito</Link>
-          <Link to="/cuenta">Mi cuenta</Link>
+          {user?.rol === "ADMIN" && <NavLink to="/admin/usuarios">Usuarios</NavLink>}
+          <NavLink to="/admin/ordenes">Órdenes</NavLink>
+          {user?.rol === "ADMIN" && <Link to="/cuenta">Mi cuenta</Link>}
           <button
             className="btn btn-outline-gamer text-start"
-            onClick={() => {
+            onClick={async () => {
               try {
-                write(KEYS.user, undefined);
+                await cerrarSesion();
                 navigate('/login', { replace: true });
               } catch (error) {
                 setError(error.message);

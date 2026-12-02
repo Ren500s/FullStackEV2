@@ -1,5 +1,5 @@
 // Contrato compartido con la demostración HTML y el administrador.
-import { KEYS, read, write } from './services/storage';
+import { guardarToken, renovarToken, solicitar, solicitarPrivado } from './services/api';
 import { regions as comunas } from './services/regions';
 export { comunas };
 export const normalizarCorreo = correo => correo.trim().toLowerCase();
@@ -40,37 +40,59 @@ export function validarRegistro(datos, hoy = new Date()) {
   if (!comunas[datos.region]?.includes(datos.comuna)) errores.comuna = 'Selecciona una comuna de tu región.';
   return errores;
 }
-export function leerUsuarios() {
-  try {
-    const usuarios = read(KEYS.users, []);
-    if (!Array.isArray(usuarios) || usuarios.some(u => !u || typeof u.correo !== 'string' || typeof u.password !== 'string')) throw new Error();
-    return usuarios;
-  } catch { throw new Error('No se pudieron leer las cuentas guardadas. Revisa el almacenamiento del navegador.'); }
+let sesion = null;
+const evento = 'levelup:sesion';
+
+function actualizarSesion(perfil) {
+  sesion = perfil;
+  window.dispatchEvent(new Event(evento));
 }
-export function registrarUsuario(datos) {
+
+window.addEventListener('levelup:sesion-vencida', () => actualizarSesion(null));
+
+export function suscribirSesion(escuchar) {
+  window.addEventListener(evento, escuchar);
+  return () => window.removeEventListener(evento, escuchar);
+}
+
+export async function registrarUsuario(datos) {
   if (Object.keys(validarRegistro(datos)).length) throw new Error('Revisa los campos del formulario.');
-  const usuarios = leerUsuarios();
-  const correo = normalizarCorreo(datos.correo);
-  const rut = datos.rut.trim().toUpperCase();
-  if (usuarios.some(u => normalizarCorreo(u.correo) === correo)) throw new Error('El correo ya está registrado.');
-  if (usuarios.some(u => String(u.run ?? u.rut ?? '').toUpperCase() === rut)) throw new Error('El RUT ya está registrado.');
-  const usuario = { nombre: datos.nombre.trim(), apellidos: datos.apellidos.trim(), run: rut, correo, password: datos.password, fechaNacimiento: datos.fechaNacimiento, region: datos.region, comuna: datos.comuna, direccion: datos.direccion.trim(), rol: 'Cliente' };
-  try { write(KEYS.users, [...usuarios, usuario]); }
-  catch { throw new Error('No se pudo guardar la cuenta. Revisa el almacenamiento del navegador.'); }
-  return usuario;
+  const { rut, confirmarPassword: _confirmacion, ...registro } = datos;
+  return solicitar('/auth/registro', {
+    metodo: 'POST',
+    datos: { ...registro, run: rut.trim().toUpperCase(), correo: normalizarCorreo(registro.correo) },
+  });
 }
-export function iniciarSesion(datos) {
-  const usuario = leerUsuarios().find(u => normalizarCorreo(u.correo) === normalizarCorreo(datos.correo) && u.password === datos.password);
-  if (!usuario) throw new Error('Correo o contraseña incorrectos.');
-  const { password: _password, ...sesion } = usuario;
-  try { write(KEYS.user, sesion); }
-  catch { throw new Error('No se pudo guardar la sesión. Revisa el almacenamiento del navegador.'); }
+
+export async function iniciarSesion(datos) {
+  const acceso = await solicitar('/auth/login', {
+    metodo: 'POST',
+    sesion: true,
+    datos: { correo: normalizarCorreo(datos.correo), password: datos.password },
+  });
+  guardarToken(acceso.token);
+  const perfil = await solicitarPrivado('/usuarios/perfil');
+  actualizarSesion(perfil);
+  return perfil;
+}
+
+export async function restaurarSesion() {
+  try {
+    await renovarToken();
+    actualizarSesion(await solicitarPrivado('/usuarios/perfil'));
+  } catch (error) {
+    if (error.estado !== 401) throw error;
+    actualizarSesion(null);
+  }
+}
+
+export function leerSesion() {
   return sesion;
 }
-export function leerSesion() {
-  try {
-    const sesion = read(KEYS.user);
-    return sesion && typeof sesion.nombre === 'string' && typeof sesion.correo === 'string' ? sesion : null;
-  } catch { return null; }
+
+export async function cerrarSesion() {
+  const cerrar = () => solicitar('/auth/salir', { metodo: 'POST', sesion: true });
+  await (navigator.locks ? navigator.locks.request('levelup-sesion', cerrar) : cerrar());
+  guardarToken(null);
+  actualizarSesion(null);
 }
-export function cerrarSesion() { write(KEYS.user, undefined); }

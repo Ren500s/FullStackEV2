@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Campo from './Campo';
 import { comunas, registrarUsuario, validarRegistro } from './auth';
@@ -20,11 +20,11 @@ export default function Registro() {
     setDatos(nuevos); setMensaje('');
     if (Object.keys(errores).length) setErrores(validarRegistro(nuevos));
   }
-  function enviar(e) {
+  async function enviar(e) {
     e.preventDefault();
     const errores = validarRegistro(datos); setErrores(errores); setMensaje('');
     if (Object.keys(errores).length) { e.currentTarget.querySelector(`[name="${Object.keys(errores)[0]}"]`)?.focus(); return; }
-    try { registrarUsuario(datos); navigate('/login', { replace: true, state: { registrado: true } }); }
+    try { await registrarUsuario(datos); navigate('/login', { replace: true, state: { registrado: true } }); }
     catch (error) { setMensaje(error.message); }
   }
   return <main className="auth-page registro-page"><section className="auth-card" aria-labelledby="titulo-registro">

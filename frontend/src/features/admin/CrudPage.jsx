@@ -1,12 +1,19 @@
-﻿import { useRef, useState } from "react";
-import { useStored } from "../../services/useStored";
-import { saveRecord, deleteRecord } from "../../services/admin";
+import { useRef, useState } from "react";
+import { useApi } from "../../services/useApi";
+import { solicitarPrivado } from "../../services/api";
+import { useSesion } from "../../services/useSesion";
+import { normalizeFields, validateProduct, validateUser, ValidationError } from "../../services/validation";
 import Notice from "../../components/Notice";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import DataTable from "../../components/DataTable";
 export default function CrudPage({ config }) {
-  const { value, revision } = useStored(config.key, []);
-  const items = value.map(config.normalize);
+  const esProducto = config.kind === "products";
+  const ruta = esProducto ? "/productos" : "/usuarios";
+  const { datos, error, recargar } = useApi(ruta, !esProducto);
+  const items = (datos || []).map(config.normalize);
+  const editable = useSesion()?.rol === "ADMIN";
+  const revision = datos;
+  const [guardando, setGuardando] = useState(false);
   const [editor, setEditor] = useState({
     values: { ...config.defaults },
     index: null,
@@ -32,15 +39,32 @@ export default function CrudPage({ config }) {
       formRef.current?.querySelector("input")?.focus({ preventScroll: true }),
     );
   }
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
+    if (guardando) return;
+    setGuardando(true);
     try {
-      saveRecord(
-        config.kind,
-        editor.values,
-        editor.index,
-        editor.index === null ? revision : editor.revision,
+      const registro = normalizeFields(Object.fromEntries(
+        Object.keys(config.defaults).map(campo => [campo, editor.values[campo] ?? config.defaults[campo]]),
+      ));
+      const fallos = esProducto ? validateProduct(registro) : validateUser(
+        { ...registro, password: registro.password || (editor.values.id ? "temporal" : "") },
+        items, editor.index,
       );
+      if (Object.keys(fallos).length) throw new ValidationError(fallos);
+      if (esProducto) {
+        registro.precio = Number(registro.precio);
+        registro.stock = Number(registro.stock);
+        registro.stockCritico = registro.stockCritico === "" ? null : Number(registro.stockCritico);
+      } else {
+        registro.rol = { Administrador: "ADMIN", Vendedor: "VENDEDOR", Cliente: "CLIENTE" }[registro.rol];
+        registro.password ||= null;
+        registro.fechaNacimiento ||= null;
+        registro.run = registro.run.toUpperCase();
+      }
+      const id = editor.values.id;
+      await solicitarPrivado(id ? `${ruta}/${id}` : ruta, { metodo: id ? "PUT" : "POST", datos: registro });
+      recargar();
       setNotice({
         message:
           editor.index === null
@@ -54,11 +78,14 @@ export default function CrudPage({ config }) {
       requestAnimationFrame(() =>
         formRef.current?.querySelector('[aria-invalid="true"]')?.focus(),
       );
+    } finally {
+      setGuardando(false);
     }
   }
-  function confirmDeletion() {
+  async function confirmDeletion() {
     try {
-      deleteRecord(config.kind, deletion.index, deletion.revision);
+      await solicitarPrivado(`${ruta}/${deletion.record.id}`, { metodo: "DELETE" });
+      recargar();
       setNotice({ message: `${config.singular} eliminado correctamente.` });
       reset();
     } catch (error) {
@@ -70,11 +97,11 @@ export default function CrudPage({ config }) {
   return (
     <>
       <header className="admin-header">
-        <h1>Administrar {config.noun}</h1>
-        <p className="muted mb-0">{config.description}</p>
+        <h1>{editable ? "Administrar " : "Consultar "}{config.noun}</h1>
+        {editable && <p className="muted mb-0">{config.description}</p>}
       </header>
-      <Notice error={notice.error}>{notice.message}</Notice>
-      <section className="gamer-panel mb-4">
+      <Notice error={notice.error || Boolean(error)}>{notice.message || error}</Notice>
+      {editable && <section className="gamer-panel mb-4">
         <h2>
           {editor.index === null
             ? `Crear ${config.singular.toLowerCase()}`
@@ -88,7 +115,7 @@ export default function CrudPage({ config }) {
             onChange={(values) => setEditor({ ...editor, values })}
           />
           <div className="actions mt-4">
-            <button className="btn btn-gamer" type="submit">
+            <button className="btn btn-gamer" type="submit" disabled={guardando}>
               {editor.index === null
                 ? `Guardar ${config.singular.toLowerCase()}`
                 : "Guardar cambios"}
@@ -102,13 +129,13 @@ export default function CrudPage({ config }) {
             </button>
           </div>
         </form>
-      </section>
+      </section>}
       <DataTable
         items={items}
         columns={config.columns}
         noun={config.noun}
-        onEdit={edit}
-        onDelete={(record, index) => setDeletion({ record, index, revision })}
+        onEdit={editable ? edit : undefined}
+        onDelete={editable ? record => setDeletion({ record }) : undefined}
         renderDetails={config.details}
         searchableValues={config.search}
       />

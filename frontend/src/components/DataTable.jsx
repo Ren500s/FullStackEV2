@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 export default function DataTable({
   columns,
   items,
@@ -56,7 +56,7 @@ export default function DataTable({
                   </td>
                 ))}
                 <td>
-                  <div className="actions">
+                  {onEdit && onDelete && <div className="actions">
                     <button
                       className="btn btn-sm btn-outline-gamer"
                       onClick={() => onEdit(record, index)}
@@ -71,7 +71,7 @@ export default function DataTable({
                     >
                       Eliminar
                     </button>
-                  </div>
+                  </div>}
                   {renderDetails && (
                     <details className="mt-2">
                       <summary>Ver detalle</summary>

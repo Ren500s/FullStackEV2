@@ -34,8 +34,17 @@ export const userDefaults = {
   comuna: "",
   direccion: "",
 };
-export const normalizeProduct = (item) => ({ ...productDefaults, ...item });
-export const normalizeUser = (item) => ({ ...userDefaults, ...item, region: normalizeRegion(item.region || "") });
+function conValoresIniciales(item, iniciales) {
+  const campos = Object.entries(iniciales).map(([campo, inicial]) => [campo, item[campo] ?? inicial]);
+  return { ...item, ...Object.fromEntries(campos) };
+}
+
+export const normalizeProduct = (item) => conValoresIniciales(item, productDefaults);
+export const normalizeUser = (item) => ({
+  ...conValoresIniciales(item, userDefaults),
+  rol: ({ ADMIN: "Administrador", VENDEDOR: "Vendedor", CLIENTE: "Cliente" })[item.rol] ?? item.rol ?? "",
+  region: normalizeRegion(item.region || ""),
+});
 function currentList(key, revision) {
   requireAdmin();
   const raw = readRaw(key);

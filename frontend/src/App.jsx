@@ -1,10 +1,10 @@
-﻿import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import Login from './Login';
 import Registro from './Registro';
 import { cerrarSesion } from './auth';
-import { KEYS } from './services/storage';
-import { useStored } from './services/useStored';
+import { useSesion } from './services/useSesion';
+import OrdenesPage from './features/admin/OrdenesPage';
 import ErrorBoundary from './components/ErrorBoundary';
 import CartPage from './features/cart/CartPage';
 import CheckoutPage, { ReceiptPage } from './features/checkout/CheckoutPage';
@@ -12,46 +12,68 @@ import AdminLayout, { RequireAdmin } from './features/admin/AdminLayout';
 import AdminDashboard from './features/admin/AdminDashboard';
 import ProductsPage from './features/admin/ProductsPage';
 import UsersPage from './features/admin/UsersPage';
+import PublicLayout from './features/store/PublicLayout';
+import HomePage from './features/home/HomePage';
+import CatalogPage from './features/catalog/CatalogPage';
+import ProductDetailPage from './features/catalog/ProductDetailPage';
 
 function Cuenta() {
-  const { value: sesion } = useStored(KEYS.user);
+  const sesion = useSesion();
   const navigate = useNavigate();
   const [error, setError] = useState('');
   if (!sesion) return <Navigate to="/login" replace />;
-  function salir() {
-    try { cerrarSesion(); navigate('/login', { replace: true }); }
-    catch { setError('No se pudo cerrar la sesión. Revisa el almacenamiento del navegador.'); }
+  if (sesion.rol === "VENDEDOR") return <Navigate to="/admin/productos" replace />;
+  async function salir() {
+    try { await cerrarSesion(); navigate('/login', { replace: true }); }
+    catch { setError('No se pudo cerrar la sesión. Intenta nuevamente.'); }
   }
   return <main className="auth-page"><section className="auth-card">
     <p className="marca">Level Up Gamer</p><h1>Bienvenido, {sesion.nombre}</h1>
     <p>Has iniciado sesión como {sesion.rol || 'Cliente'}.</p><p>{sesion.correo}</p>
     <nav className="d-flex flex-wrap gap-3 mb-3" aria-label="Mi cuenta">
+      <Link to="/">Inicio</Link><Link to="/productos">Catálogo</Link>
       <Link to="/carrito">Ir al carrito</Link>
-      {sesion.rol === 'Administrador' && <Link to="/admin">Panel administrador</Link>}
+      {sesion.rol === 'ADMIN' && <Link to="/admin">Panel administrador</Link>}
     </nav>
     <button onClick={salir}>Cerrar sesión</button>{error && <p role="alert">{error}</p>}
   </section></main>;
 }
+function InicioPanel() {
+  const sesion = useSesion();
+  return sesion?.rol === "VENDEDOR" ? <Navigate to="/admin/productos" replace /> : <AdminDashboard />;
+}
+
+function Tienda({ children }) {
+  const sesion = useSesion();
+  return sesion?.rol === "VENDEDOR" ? <Navigate to="/admin/productos" replace /> : children;
+}
+
 function NotFound() {
   return <main className="auth-page"><section className="auth-card">
-    <h1>Página no encontrada</h1><Link to="/login">Volver al login</Link>
+    <h1>Página no encontrada</h1><Link to="/">Volver al inicio</Link>
   </section></main>;
 }
-// Inicio y catálogo público React quedan a cargo de Milton.
 export function AppRoutes() {
   return <Routes>
-    <Route path="/" element={<Navigate to="/login" replace />} />
+    <Route element={<Tienda><PublicLayout /></Tienda>}>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/productos" element={<CatalogPage />} />
+      <Route path="/productos/:id" element={<ProductDetailPage />} />
+    </Route>
+    <Route path="/index.html" element={<Navigate to="/" replace />} />
+    <Route path="/productos/productos.html" element={<Navigate to="/productos" replace />} />
     <Route path="/login" element={<Login />} />
     <Route path="/registro" element={<Registro />} />
     <Route path="/cuenta" element={<Cuenta />} />
-    <Route path="/carrito" element={<CartPage />} />
-    <Route path="/checkout" element={<CheckoutPage />} />
-    <Route path="/checkout/orden/:id" element={<ReceiptPage />} />
+    <Route path="/carrito" element={<Tienda><CartPage /></Tienda>} />
+    <Route path="/checkout" element={<Tienda><CheckoutPage /></Tienda>} />
+    <Route path="/checkout/orden/:id" element={<Tienda><ReceiptPage /></Tienda>} />
     <Route path="/admin" element={<RequireAdmin />}>
       <Route element={<AdminLayout />}>
-        <Route index element={<AdminDashboard />} />
+        <Route index element={<InicioPanel />} />
         <Route path="productos" element={<ProductsPage />} />
-        <Route path="usuarios" element={<UsersPage />} />
+        <Route path="usuarios" element={<RequireAdmin roles={["ADMIN"]}><UsersPage /></RequireAdmin>} />
+        <Route path="ordenes" element={<OrdenesPage />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Route>

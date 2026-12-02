@@ -1,17 +1,18 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import FormField from "../../components/FormField";
-import { KEYS } from "../../services/storage";
-import { useStored } from "../../services/useStored";
+import { useApi } from "../../services/useApi";
+
 import { money } from "../../services/money";
 export default function ProductPicker({ onAdd }) {
-  const { value: products } = useStored(KEYS.products, []);
+  const { datos, error } = useApi("/productos");
+  const products = datos || [];
   const [selected, setSelected] = useState("");
   const [quantity, setQuantity] = useState("1");
   return (
     <details className="gamer-panel mt-4">
       <summary className="h5 mb-0">Agregar productos</summary>
       <p className="muted mt-3">
-        Selecciona productos del registro administrativo.
+        Selecciona productos del catálogo.
       </p>
       <form
         onSubmit={(event) => {
@@ -59,7 +60,8 @@ export default function ProductPicker({ onAdd }) {
         >
           Agregar al carrito
         </button>
-        {!products.length && (
+        {error && <p role="alert">{error}</p>}
+        {!products.length && !error && (
           <p className="mt-3">No hay productos registrados.</p>
         )}
       </form>

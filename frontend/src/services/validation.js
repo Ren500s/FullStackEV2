@@ -4,6 +4,7 @@ export const categories = [
   "Consolas",
   "Accesorios",
   "Computadores Gamer",
+  "Computadores",
   "Sillas Gamer",
   "Mouse",
   "Mousepad",
@@ -67,12 +68,12 @@ export function validateProduct(product) {
       product[key] === "" ||
       !Number.isFinite(number) ||
       number < 0 ||
-      number > Number.MAX_SAFE_INTEGER ||
-      (key !== "precio" && !Number.isSafeInteger(number))
+      number > 2147483647 ||
+      !Number.isSafeInteger(number)
     )
       errors[key] =
         key === "precio"
-          ? "Ingrese un precio válido igual o mayor a 0."
+          ? "Ingrese un precio entero igual o mayor a 0."
           : "Ingrese un número entero igual o mayor a 0.";
   }
   if (!categories.includes(product.categoria))

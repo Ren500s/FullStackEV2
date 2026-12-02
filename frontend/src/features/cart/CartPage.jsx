@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { KEYS } from "../../services/storage";
 import { useStored } from "../../services/useStored";
@@ -15,8 +15,10 @@ import Notice from "../../components/Notice";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import QuantityControl from "./QuantityControl";
 import ProductPicker from "./ProductPicker";
+import { useSesion } from "../../services/useSesion";
 export default function CartPage() {
   const { value } = useStored(KEYS.cart, []);
+  const sesion = useSesion();
   const items = normalizeCart(value);
   const [notice, setNotice] = useState({});
   const [confirmClear, setConfirmClear] = useState(false);
@@ -39,16 +41,16 @@ export default function CartPage() {
         <section className="gamer-panel" aria-label="Productos del carrito">
           {items.length ? (
             items.map((item) => (
-              <article className="producto-carrito" key={item.nombre}>
+              <article className="producto-carrito" key={item.id || item.nombre}>
                 <div className="producto-info">
                   <h2>{item.nombre}</h2>
                   <p className="muted">Precio: {money(item.precio)}</p>
                   <QuantityControl
-                    key={`${item.nombre}:${item.cantidad}`}
+                    key={`${item.id || item.nombre}:${item.cantidad}`}
                     item={item}
                     onChange={(quantity) =>
                       run(
-                        () => updateQuantity(item.nombre, quantity),
+                        () => updateQuantity(item.id || item.nombre, quantity),
                         "Cantidad actualizada.",
                       )
                     }
@@ -62,7 +64,7 @@ export default function CartPage() {
                   aria-label={`Eliminar ${item.nombre}`}
                   onClick={() =>
                     run(
-                      () => removeFromCart(item.nombre),
+                      () => removeFromCart(item.id || item.nombre),
                       "Producto eliminado.",
                     )
                   }
@@ -105,10 +107,10 @@ export default function CartPage() {
         <Link className="volver" to="/cuenta">
           Mi cuenta
         </Link>
-        <p className="text-center muted mt-3">Catálogo público React pendiente de integración por Milton.</p>
-        <Link className="volver" to="/admin">
+        <Link className="volver" to="/productos">Seguir comprando en el catálogo</Link>
+        {sesion?.rol === "ADMIN" && <Link className="volver" to="/admin">
           Administración
-        </Link>
+        </Link>}
         <ConfirmDialog
           open={confirmClear}
           title="Vaciar carrito"

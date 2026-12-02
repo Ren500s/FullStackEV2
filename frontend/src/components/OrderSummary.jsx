@@ -1,4 +1,4 @@
-﻿import { money, cartTotal } from "../services/money";
+import { money, cartTotal } from "../services/money";
 export default function OrderSummary({ items, children }) {
   return (
     <section className="gamer-panel resumen-carrito">
@@ -6,7 +6,7 @@ export default function OrderSummary({ items, children }) {
       <ul className="purchase-lines">
         {items.map((item) => (
           <li
-            key={item.nombre}
+            key={item.id || item.nombre}
             className="d-flex justify-content-between gap-3 flex-wrap"
           >
             <span>

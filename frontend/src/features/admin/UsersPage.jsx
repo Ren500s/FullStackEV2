@@ -1,4 +1,4 @@
-﻿import CrudPage from "./CrudPage";
+import CrudPage from "./CrudPage";
 import UserForm from "./UserForm";
 import { userDefaults, normalizeUser } from "../../services/admin";
 import { KEYS } from "../../services/storage";
@@ -11,11 +11,11 @@ const config = {
   normalize: normalizeUser,
   Form: UserForm,
   description:
-    "Administra los datos, los roles y las cuentas compatibles con el login original.",
+    "ddministra los datos, los roles y las cuentas compatibles con el login original.",
   columns: [
     { key: "run", label: "RUN" },
     { key: "nombre", label: "Nombre" },
-    { key: "apellidos", label: "Apellidos" },
+    { key: "apellidos", label: "dpellidos" },
     { key: "correo", label: "Correo" },
     { key: "rol", label: "Rol" },
   ],

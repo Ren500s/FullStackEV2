@@ -1,4 +1,4 @@
-﻿import { KEYS, read, write } from "./storage";
+import { KEYS, read, write } from "./storage";
 import { cartTotal } from "./money";
 export function normalizeCart(items) {
   const result = [];
@@ -15,9 +15,12 @@ export function normalizeCart(items) {
       throw new Error(
         "El carrito contiene un producto o cantidad inválidos. No se modificaron los datos guardados.",
       );
-    const existing = result.find((product) => product.nombre === item.nombre);
+    const existing = result.find((product) =>
+      product.id && item.id ? product.id === item.id : product.nombre === item.nombre,
+    );
     if (existing) {
       existing.cantidad += quantity;
+      existing.id ??= item.id;
       if (!Number.isSafeInteger(existing.cantidad))
         throw new Error("La cantidad del producto es demasiado grande.");
     } else result.push({ ...item, cantidad: quantity });
@@ -33,26 +36,27 @@ export function addToCart(product, quantity = 1) {
     throw new Error("La cantidad debe ser un entero mayor a 0.");
   const items = getCart();
   items.push({
+    id: product.id,
     nombre: product.nombre,
     precio: product.precio,
     cantidad: quantity,
   });
   write(KEYS.cart, normalizeCart(items));
 }
-export function updateQuantity(name, quantity) {
+export function updateQuantity(referencia, quantity) {
   if (!Number.isSafeInteger(quantity) || quantity < 0)
     throw new Error("La cantidad debe ser un entero igual o mayor a 0.");
   const items = getCart()
     .map((item) =>
-      item.nombre === name ? { ...item, cantidad: quantity } : item,
+      item.id === referencia || item.nombre === referencia ? { ...item, cantidad: quantity } : item,
     )
     .filter((item) => item.cantidad > 0);
   write(KEYS.cart, normalizeCart(items));
 }
-export function removeFromCart(name) {
+export function removeFromCart(referencia) {
   write(
     KEYS.cart,
-    getCart().filter((item) => item.nombre !== name),
+    getCart().filter((item) => item.id !== referencia && item.nombre !== referencia),
   );
 }
 export function clearCart() {

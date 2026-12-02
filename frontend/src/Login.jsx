@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { iniciarSesion, validarAcceso } from './auth';
 import Campo from './Campo';
@@ -13,11 +13,11 @@ export default function Login() {
     setDatos(nuevos); setMensaje('');
     if (errores[e.target.name]) setErrores(validarAcceso(nuevos));
   }
-  function enviar(e) {
+  async function enviar(e) {
     e.preventDefault();
     const errores = validarAcceso(datos); setErrores(errores); setMensaje('');
     if (Object.keys(errores).length) { e.currentTarget.querySelector(`[name="${Object.keys(errores)[0]}"]`)?.focus(); return; }
-    try { iniciarSesion(datos); navigate('/cuenta', { replace: true }); }
+    try { await iniciarSesion(datos); navigate('/cuenta', { replace: true }); }
     catch (error) { setMensaje(error.message); }
   }
   return <main className="auth-page login-page"><section className="auth-card" aria-labelledby="titulo-login">

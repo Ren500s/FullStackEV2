@@ -1,10 +1,10 @@
-﻿import { Link } from "react-router-dom";
-import { KEYS } from "../../services/storage";
-import { useStored } from "../../services/useStored";
+import { Link } from "react-router-dom";
+import { useSesion } from "../../services/useSesion";
+import { useApi } from "../../services/useApi";
 export default function AdminDashboard() {
-  const { value: user } = useStored(KEYS.user),
-    { value: products } = useStored(KEYS.products, []),
-    { value: users } = useStored(KEYS.users, []);
+  const user = useSesion();
+    const { datos: products = [] } = useApi("/productos");
+    const { datos: users = [] } = useApi("/usuarios", true);
   return (
     <>
       <header className="admin-header">
@@ -24,7 +24,7 @@ export default function AdminDashboard() {
           <section className="gamer-panel admin-card">
             <h2>Productos</h2>
             <p className="muted">
-              {products.length} productos registrados. Crea, consulta, edita y
+              {products?.length ?? "…"} productos registrados. Crea, consulta, edita y
               elimina productos.
             </p>
             <Link className="btn btn-gamer w-100" to="/admin/productos">
@@ -36,7 +36,7 @@ export default function AdminDashboard() {
           <section className="gamer-panel admin-card">
             <h2>Usuarios</h2>
             <p className="muted">
-              {users.length} usuarios registrados. Gestiona los datos y roles de
+              {users?.length ?? "…"} usuarios registrados. Gestiona los datos y roles de
               las cuentas.
             </p>
             <Link className="btn btn-gamer w-100" to="/admin/usuarios">

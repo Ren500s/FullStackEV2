@@ -1,10 +1,12 @@
-﻿import { useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import FormField from "../../components/FormField";
 import Notice from "../../components/Notice";
 import OrderSummary from "../../components/OrderSummary";
 import { KEYS } from "../../services/storage";
 import { useStored } from "../../services/useStored";
+import { useSesion } from "../../services/useSesion";
+import { useApi } from "../../services/useApi";
 import { normalizeCart } from "../../services/cart";
 import { placeOrder } from "../../services/checkout";
 import { money } from "../../services/money";
@@ -29,7 +31,7 @@ function BuyerForm({ user, items, revision }) {
     setError("");
     try {
       const order = await placeOrder(form, revision, user.correo);
-      navigate(`/checkout/orden/${order.id}`, { replace: true });
+      navigate(`/checkout/orden/${order.id}`, { replace: true, state: { carritoVaciado: order.carritoVaciado } });
     } catch (error) {
       setErrors(error.fields || {});
       setError(error.message);
@@ -89,7 +91,7 @@ function BuyerForm({ user, items, revision }) {
   );
 }
 export default function CheckoutPage() {
-  const { value: user } = useStored(KEYS.user);
+  const user = useSesion();
   const { value, revision } = useStored(KEYS.cart, []);
   const items = normalizeCart(value);
   return (
@@ -128,19 +130,14 @@ export default function CheckoutPage() {
 }
 export function ReceiptPage() {
   const { id } = useParams();
-  const { value: orders } = useStored(KEYS.orders, []);
-  const { value: user } = useStored(KEYS.user);
-  const order = orders.find(
-    (order) =>
-      String(order.id) === id &&
-      String(order.correo).toLowerCase() ===
-        String(user?.correo || "").toLowerCase(),
-  );
+  const { state } = useLocation();
+  const user = useSesion();
+  const { datos: order, cargando, error } = useApi(user ? `/ordenes/propias/${encodeURIComponent(id)}` : null, true);
   return (
     <div className="cart-page">
       <main className="contenedor-carrito">
         <h1>
-          {order ? "Compra realizada correctamente" : "Orden no disponible"}
+          {cargando ? "Cargando orden…" : order ? "Compra realizada correctamente" : "Orden no disponible"}
         </h1>
         {order ? (
           <section className="gamer-panel" role="status">
@@ -149,7 +146,7 @@ export function ReceiptPage() {
               {order.cliente} · {order.correo}
             </p>
             <p>
-              {order.fecha} · Estado: {order.estado}
+              {new Date(order.fecha).toLocaleString('es-CL')} · Estado: {order.estado}
             </p>
             {order.direccion && <p>Dirección: {order.direccion}</p>}
             <ul className="purchase-lines">
@@ -161,7 +158,10 @@ export function ReceiptPage() {
               ))}
             </ul>
             <p className="h4 mt-4">Total: {money(order.total)}</p>
-            <p>Tu pedido fue registrado y el carrito se vació.</p>
+            <p>{state?.carritoVaciado === true
+              ? "Tu pedido fue registrado y el carrito se vació."
+              : "Tu pedido fue registrado."}</p>
+            {state?.carritoVaciado === false && <p role="alert">Revisa los artículos que quedaron en el carrito.</p>}
           </section>
         ) : (
           <section className="gamer-panel">
@@ -169,7 +169,7 @@ export function ReceiptPage() {
               Inicia sesión con el correo de esta compra para consultar una
               orden existente.
             </p>
-            <Link to="/login">Iniciar sesión</Link>
+            <Notice error>{error}</Notice><Link to="/login">Iniciar sesión</Link>
           </section>
         )}
         <Link className="volver" to="/carrito">
