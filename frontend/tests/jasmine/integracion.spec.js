@@ -5,7 +5,9 @@ import { iniciarSesion, registrarUsuario, restaurarSesion, cerrarSesion } from '
 import { addToCart } from '../../src/services/cart';
 import { apiFalsa, cuentaPrueba } from '../api-falsa';
 
-const admin = { nombre: 'Admin', correo: 'admin@gmail.com', password: 'abcd', rol: 'ADMIN' };
+const admin = {
+  ...cuentaPrueba, id: 90, run: '111111111', nombre: 'Admin', correo: 'admin@gmail.com', rol: 'ADMIN',
+};
 const vendedor = { nombre: 'Vendedor', correo: 'ventas@gmail.com', password: 'abcd', rol: 'VENDEDOR' };
 const abrir = ruta => render(<MemoryRouter initialEntries={[ruta]}><AppRoutes /></MemoryRouter>);
 const pulsar = nombre => fireEvent.click(screen.getByRole('button', { name: nombre }));
@@ -49,6 +51,17 @@ describe('Integración React con el contrato REST', () => {
     await iniciarSesion(cuentaPrueba);
     abrir('/admin/productos');
     expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('actualiza el perfil de la cuenta administradora después de editarla', async () => {
+    await iniciarSesion(admin);
+    abrir('/admin/usuarios');
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar Admin' }));
+    fireEvent.change(document.getElementById('nombre'), { target: { value: 'Admin actualizado' } });
+    pulsar('Guardar cambios');
+    await screen.findByRole('button', { name: 'Editar Admin actualizado' });
+    fireEvent.click(screen.getByRole('link', { name: 'Mi cuenta' }));
+    expect(screen.getByRole('heading', { name: 'Bienvenido, Admin actualizado' })).toBeTruthy();
   });
 
   it('el vendedor ve productos y órdenes sin acciones de administración', async () => {

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useApi } from "../../services/useApi";
 import { solicitarPrivado } from "../../services/api";
 import { useSesion } from "../../services/useSesion";
+import { actualizarSesion } from "../../auth";
 import { normalizeFields, validateProduct, validateUser, ValidationError } from "../../services/validation";
 import Notice from "../../components/Notice";
 import ConfirmDialog from "../../components/ConfirmDialog";
@@ -11,7 +12,8 @@ export default function CrudPage({ config }) {
   const ruta = esProducto ? "/productos" : "/usuarios";
   const { datos, error, recargar } = useApi(ruta, !esProducto);
   const items = (datos || []).map(config.normalize);
-  const editable = useSesion()?.rol === "ADMIN";
+  const sesion = useSesion();
+  const editable = sesion?.rol === "ADMIN";
   const revision = datos;
   const [guardando, setGuardando] = useState(false);
   const [editor, setEditor] = useState({
@@ -63,7 +65,10 @@ export default function CrudPage({ config }) {
         registro.run = registro.run.toUpperCase();
       }
       const id = editor.values.id;
-      await solicitarPrivado(id ? `${ruta}/${id}` : ruta, { metodo: id ? "PUT" : "POST", datos: registro });
+      const guardado = await solicitarPrivado(id ? `${ruta}/${id}` : ruta, { metodo: id ? "PUT" : "POST", datos: registro });
+      if (!esProducto && id != null && id === sesion?.id) {
+        actualizarSesion(registro.password ? null : guardado);
+      }
       recargar();
       setNotice({
         message:
@@ -85,6 +90,7 @@ export default function CrudPage({ config }) {
   async function confirmDeletion() {
     try {
       await solicitarPrivado(`${ruta}/${deletion.record.id}`, { metodo: "DELETE" });
+      if (!esProducto && deletion.record.id === sesion?.id) actualizarSesion(null);
       recargar();
       setNotice({ message: `${config.singular} eliminado correctamente.` });
       reset();

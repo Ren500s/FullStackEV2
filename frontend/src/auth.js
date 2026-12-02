@@ -43,7 +43,8 @@ export function validarRegistro(datos, hoy = new Date()) {
 let sesion = null;
 const evento = 'levelup:sesion';
 
-function actualizarSesion(perfil) {
+export function actualizarSesion(perfil) {
+  if (perfil === null) guardarToken(null);
   sesion = perfil;
   window.dispatchEvent(new Event(evento));
 }
